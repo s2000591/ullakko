@@ -9,9 +9,9 @@
 
 ## 1. Työn alla nyt
 
-- Dokumentit ja suunnitelma kommentoitavana. Ei vielä koodia.
+- v0.1.0 (tunnistus) testattavana ja hiottavana oikeilla kansioilla ([historia.md](historia.md)).
 
-## 2. Ensimmäinen versio: tunnistus
+## 2. Ensimmäinen versio: tunnistus ✅ v0.1.0 (16.12.2026), hionta jatkuu
 
 1. Runko: C++/Qt 6, Windows-käännös GitHub Actionsissa, hakuskripti `hae-ullakko.ps1`.
 2. Kansion läpikäynti taustasäikeessä.
@@ -20,6 +20,9 @@
 4. Näkymä: ryhmät arvauksen mukaan, tiedostolista, tiedot ja perustelu, esikatselu.
 5. Hionta: "arvaus väärin" (V) ja väärien arvausten loki.
 6. Kaikki näppäimistöllä ([pikanappaimet.md](pikanappaimet.md), kohta 1).
+
+Hionnan jälkeen ennen päätöksiä: **käsittelytila** (R, yksi tiedosto kerrallaan) myös arvausten
+läpikäyntiin.
 
 ## 3. Sen jälkeen: päätökset
 

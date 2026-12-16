@@ -11,7 +11,7 @@ Näppäinten kirjaimet valitaan englanninkielisten toimintojen mukaan (Archive, 
 Samat näppäimet kuin Lipastossa, kun toiminto on sama (Del, F2, M, Ctrl+K, F1), jotta
 ohjelmasta toiseen ei tarvitse opetella uutta.
 
-## 1. Ensimmäinen versio (tunnistus)
+## 1. Ensimmäinen versio (tunnistus) — käytössä v0.1.0
 
 | Näppäin | Toiminto |
 |---|---|
@@ -19,11 +19,11 @@ ohjelmasta toiseen ei tarvitse opetella uutta.
 | Kirjoittaminen | Hyppää nimen alkuun (type-ahead) |
 | Ctrl+F | Suodata (nimi, arvaus) |
 | Tab / Shift+Tab | Kohdistus: kansiot ja ryhmät → tiedostolista → tiedot |
-| Space | Esikatselu (PDF:n ensimmäinen sivu, kuva, tekstin alku) |
+| Space | Tiedot ja esikatselu -paneeli näkyviin / piiloon |
 | Ctrl+Enter | Avaa tiedosto oletusohjelmassa |
 | Ctrl+Shift+Enter | Näytä tiedosto Resurssienhallinnassa |
-| W | Wrong guess: valitse oikea arvaus listasta (hiontavaihe) |
-| 1–9 | Ryhmän valinta vasemmasta palkista (kun kohdistus siellä) |
+| W | Wrong guess: valitse oikea arvaus listasta (hiontavaihe). Huom. W ei toimi listan kirjoittamalla hyppäämisessä |
+| 1–9 | Ryhmän valinta vasemmasta palkista (kun kohdistus siellä); Enter siirtyy listaan |
 | Ctrl+O | Valitse läpikäytävä kansio |
 | F5 | Käy kansio läpi uudelleen |
 | Ctrl+K | Komentopaletti |

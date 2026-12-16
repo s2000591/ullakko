@@ -1,0 +1,198 @@
+#include "tunnistus.h"
+
+#include <QDir>
+#include <QPainter>
+#include <QPdfWriter>
+#include <QTemporaryDir>
+#include <QTest>
+
+namespace {
+bool onVihje(const QList<Vihje> &v, Arvaus a)
+{
+    for (const Vihje &x : v)
+        if (x.arvaus == a)
+            return true;
+    return false;
+}
+
+// Pieni zip (tallennettu, ei pakkausta) testejä varten.
+QByteArray teeZip(const QStringList &nimet)
+{
+    QByteArray tiedosto, hakemisto;
+    auto u16 = [](QByteArray &b, quint16 v) { b.append(char(v & 0xff)); b.append(char(v >> 8)); };
+    auto u32 = [&](QByteArray &b, quint32 v) { u16(b, quint16(v & 0xffff)); u16(b, quint16(v >> 16)); };
+    for (const QString &n : nimet) {
+        const QByteArray nimi = n.toUtf8();
+        const quint32 kohta = quint32(tiedosto.size());
+        u32(tiedosto, 0x04034b50); u16(tiedosto, 20); u16(tiedosto, 0x800); u16(tiedosto, 0);
+        u16(tiedosto, 0); u16(tiedosto, 0); u32(tiedosto, 0); u32(tiedosto, 0); u32(tiedosto, 0);
+        u16(tiedosto, quint16(nimi.size())); u16(tiedosto, 0); tiedosto.append(nimi);
+        u32(hakemisto, 0x02014b50); u16(hakemisto, 20); u16(hakemisto, 20); u16(hakemisto, 0x800);
+        u16(hakemisto, 0); u16(hakemisto, 0); u16(hakemisto, 0); u32(hakemisto, 0); u32(hakemisto, 0);
+        u32(hakemisto, 0); u16(hakemisto, quint16(nimi.size())); u16(hakemisto, 0); u16(hakemisto, 0);
+        u16(hakemisto, 0); u16(hakemisto, 0); u32(hakemisto, 0); u32(hakemisto, kohta); hakemisto.append(nimi);
+    }
+    const quint32 alku = quint32(tiedosto.size());
+    tiedosto.append(hakemisto);
+    u32(tiedosto, 0x06054b50); u16(tiedosto, 0); u16(tiedosto, 0);
+    u16(tiedosto, quint16(nimet.size())); u16(tiedosto, quint16(nimet.size()));
+    u32(tiedosto, quint32(hakemisto.size())); u32(tiedosto, alku); u16(tiedosto, 0);
+    return tiedosto;
+}
+
+void kirjoita(const QString &polku, const QByteArray &data)
+{
+    QFile f(polku);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.write(data);
+}
+
+void teePdf(const QString &polku, const QString &teksti)
+{
+    QPdfWriter w(polku);
+    QPainter p(&w);
+    QFont f = p.font();
+    f.setPointSize(12);
+    p.setFont(f);
+    p.drawText(QRect(0, 0, w.width(), w.height()), Qt::TextWordWrap, teksti);
+}
+} // namespace
+
+class Testit : public QObject {
+    Q_OBJECT
+private slots:
+    void zoneIdentifier()
+    {
+        const Latausosoite l = puraZoneIdentifier(QStringLiteral(
+            "[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl=https://www.thomann.de/fi/orders.html\r\n"
+            "HostUrl=https://cdn.thomann.de/receipt/123.pdf\r\n"));
+        QCOMPARE(l.palvelin, QStringLiteral("cdn.thomann.de"));
+        QCOMPARE(l.sivu, QStringLiteral("https://www.thomann.de/fi/orders.html"));
+        // about:internet: palvelin otetaan sivun osoitteesta.
+        QCOMPARE(puraZoneIdentifier(QStringLiteral("HostUrl=about:internet\nReferrerUrl=https://kela.fi/x")).palvelin,
+                 QStringLiteral("kela.fi"));
+    }
+
+    void nimet()
+    {
+        QVERIFY(onVihje(nimenVihjeet(QStringLiteral("FocusriteControl-3.18-setup.exe")), Arvaus::Installer));
+        QVERIFY(onVihje(nimenVihjeet(QStringLiteral("installer.msi")), Arvaus::Installer));
+        QCOMPARE(nimenVihjeet(QStringLiteral("python-3.13.1-amd64.exe")).first().pisteet, 40);
+        QVERIFY(onVihje(nimenVihjeet(QStringLiteral("video.mp4.crdownload")), Arvaus::Unfinished));
+        QVERIFY(onVihje(nimenVihjeet(QStringLiteral("Screenshot 2026-12-16 182233.png")), Arvaus::Screenshot));
+        QVERIFY(onVihje(nimenVihjeet(QStringLiteral("Näyttökuva 2026-12-16.png")), Arvaus::Screenshot));
+        QVERIFY(onVihje(nimenVihjeet(QStringLiteral("IMG_20260816_1200.jpg")), Arvaus::Image));
+        QVERIFY(onVihje(nimenVihjeet(QStringLiteral("ohje (1).pdf")), Arvaus::Copy));
+        QVERIFY(onVihje(nimenVihjeet(QStringLiteral("raportti - Kopio.docx")), Arvaus::Copy));
+        QVERIFY(onVihje(nimenVihjeet(QStringLiteral("lasku_12345.pdf")), Arvaus::Invoice));
+        QVERIFY(onVihje(nimenVihjeet(QStringLiteral("2412.01234v2.pdf")), Arvaus::Article));
+        QVERIFY(!onVihje(nimenVihjeet(QStringLiteral("loma 2026.jpg")), Arvaus::Copy));
+    }
+
+    void tekstit()
+    {
+        const auto v = tekstinVihjeet(QStringLiteral("LASKU\nEräpäivä 1.1.2027\nViitenumero 12345\nIBAN FI12 3456"));
+        QVERIFY(onVihje(v, Arvaus::Invoice));
+        QVERIFY(!onVihje(v, Arvaus::Receipt));
+        // Sanan rajat: "unpaid" ei ole "paid", "public" ei ole "bic".
+        const auto r = tekstinVihjeet(QStringLiteral("unpaid public"));
+        QVERIFY(!onVihje(r, Arvaus::Receipt));
+        QVERIFY(!onVihje(r, Arvaus::Invoice));
+        QVERIFY(onVihje(tekstinVihjeet(QStringLiteral("Abstract. We study ... References")), Arvaus::Article));
+        QVERIFY(onVihje(tekstinVihjeet(QStringLiteral("Owner's Manual. Safety instructions")), Arvaus::Manual));
+    }
+
+    void lahteet()
+    {
+        QVERIFY(onVihje(lahteenVihjeet(QStringLiteral("www.thomann.de"), QStringLiteral("pdf")), Arvaus::Receipt));
+        QVERIFY(onVihje(lahteenVihjeet(QStringLiteral("arxiv.org"), QStringLiteral("pdf")), Arvaus::Article));
+        QVERIFY(lahteenVihjeet(QStringLiteral("www.thomann.de"), QStringLiteral("jpg")).isEmpty());
+        QCOMPARE(lahteenRyhma(QStringLiteral("www.kvraudio.com")), QStringLiteral("music software or samples"));
+        QCOMPARE(lahteenRyhma(QStringLiteral("esimerkki.fi")), QString());
+    }
+
+    void zip()
+    {
+        QTemporaryDir d;
+        const QString p = d.filePath(QStringLiteral("pack.zip"));
+        kirjoita(p, teeZip({QStringLiteral("Kicks/"), QStringLiteral("Kicks/k1.wav"), QStringLiteral("Kicks/k2.wav"),
+                            QStringLiteral("Snare ä.wav"), QStringLiteral("readme.pdf")}));
+        const QStringList n = zipinSisalto(p);
+        QCOMPARE(n.size(), 5);
+        QVERIFY(n.contains(QStringLiteral("Snare ä.wav")));
+        QCOMPARE(sisallonKuvaus(n), QStringLiteral("Contains 3 audio files, 1 PDF (4 items in total)"));
+        QCOMPARE(sisallonKuvaus({QStringLiteral("Surge XT.vst3/Contents/x64/a.vst3"), QStringLiteral("Surge XT.vst3/b"),
+                                  QStringLiteral("Surge XT.clap")}),
+                 QStringLiteral("Contains 2 plugins (2 items in total)"));
+        kirjoita(d.filePath(QStringLiteral("rikki.zip")), "PK\x03\x04 ei oikea zip");
+        QVERIFY(zipinSisalto(d.filePath(QStringLiteral("rikki.zip"))).isEmpty());
+    }
+
+    void asennetut()
+    {
+        const QList<AsennettuOhjelma> l{{QStringLiteral("Focusrite Control"), QStringLiteral("3.18.0"), {}},
+                                        {QStringLiteral("Renoise 3.4.4"), QString(), {}}};
+        QVERIFY(loydaAsennettu(QString(), QStringLiteral("Focusrite_Control_3.18.exe"), l));
+        QVERIFY(loydaAsennettu(QString(), QStringLiteral("Renoise_3_4_4_Demo_x86_64.exe"), l));
+        QVERIFY(loydaAsennettu(QStringLiteral("Focusrite Control"), QStringLiteral("x.exe"), l));
+        QVERIFY(!loydaAsennettu(QString(), QStringLiteral("setup.exe"), l));
+        QVERIFY(!loydaAsennettu(QString(), QStringLiteral("Vital-1.5.5.exe"), l));
+    }
+
+    void paatos()
+    {
+        Havainto h;
+        h.vihjeet = {{Arvaus::Invoice, 36, QStringLiteral("a")}, {Arvaus::Receipt, 30, QStringLiteral("b")}};
+        paataArvaus(h);
+        QCOMPARE(h.arvaus, Arvaus::Invoice);
+        QCOMPARE(h.varmuus, Varmuus::Likely);
+        QVERIFY(h.perustelut.last().startsWith(QStringLiteral("Could also be: receipt")));
+
+        Havainto t;
+        paataArvaus(t);
+        QCOMPARE(t.arvaus, Arvaus::Unknown);
+        QCOMPARE(t.varmuus, Varmuus::Unknown);
+    }
+
+    void kokonainenKansio()
+    {
+        QTemporaryDir d;
+        auto p = [&](const char *n) { return d.filePath(QString::fromUtf8(n)); };
+        teePdf(p("12345.pdf"), QStringLiteral("LASKU\nLaskun numero 12345\nEräpäivä 1.1.2027\nViitenumero 11112\nIBAN FI00 1234"));
+        teePdf(p("order.pdf"), QStringLiteral("Thank you for your order\nOrder number 998\nShipping address"));
+        kirjoita(p("muistio.txt"), "hei");
+        kirjoita(p("muistio (1).txt"), "hei");
+        kirjoita(p("pack.zip"), teeZip({QStringLiteral("a.wav")}));
+        QDir(d.path()).mkdir(QStringLiteral("pack"));
+        kirjoita(p("Focusrite_Control_3.18.exe"), "MZ");
+        kirjoita(p("elokuva.mkv.crdownload"), "x");
+        kirjoita(p("outo.xyz"), QByteArray("\x00\x01\x02\xff", 4));
+
+        const QFileInfoList sisalto = QDir(d.path()).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot);
+        Konteksti k = rakennaKonteksti(sisalto);
+        k.asennetut = {{QStringLiteral("Focusrite Control"), QStringLiteral("3.18.0"), {}}};
+        k.latausosoitteet.insert(QFileInfo(p("order.pdf")).absoluteFilePath(),
+                                 QStringLiteral("HostUrl=https://www.thomann.de/x.pdf"));
+        QHash<QString, Havainto> h;
+        for (const QFileInfo &f : sisalto)
+            h.insert(f.fileName(), tunnista(f, k));
+
+        QCOMPARE(h[QStringLiteral("12345.pdf")].arvaus, Arvaus::Invoice);
+        QCOMPARE(h[QStringLiteral("order.pdf")].arvaus, Arvaus::Receipt);
+        QCOMPARE(h[QStringLiteral("order.pdf")].varmuus, Varmuus::Sure);
+        QCOMPARE(h[QStringLiteral("order.pdf")].lahde, QStringLiteral("www.thomann.de"));
+        QCOMPARE(h[QStringLiteral("muistio (1).txt")].arvaus, Arvaus::Copy);
+        QCOMPARE(h[QStringLiteral("muistio.txt")].arvaus, Arvaus::Text);
+        QCOMPARE(h[QStringLiteral("pack.zip")].arvaus, Arvaus::Archive);
+        QVERIFY(h[QStringLiteral("pack.zip")].tiedot.join(u'|').contains(QStringLiteral("Already extracted")));
+        QCOMPARE(h[QStringLiteral("pack")].arvaus, Arvaus::Folder);
+        QVERIFY(h[QStringLiteral("pack")].perustelut.first().contains(QStringLiteral("pack.zip")));
+        QCOMPARE(h[QStringLiteral("Focusrite_Control_3.18.exe")].arvaus, Arvaus::Installer);
+        QVERIFY(h[QStringLiteral("Focusrite_Control_3.18.exe")].tiedot.first().startsWith(QStringLiteral("Already installed")));
+        QCOMPARE(h[QStringLiteral("elokuva.mkv.crdownload")].arvaus, Arvaus::Unfinished);
+        QCOMPARE(h[QStringLiteral("outo.xyz")].arvaus, Arvaus::Unknown);
+    }
+};
+
+QTEST_MAIN(Testit)
+#include "testit.moc"
