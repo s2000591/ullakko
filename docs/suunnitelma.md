@@ -177,7 +177,19 @@ ja perustelun. Tunnistusta hiotaan oikeilla kansioilla, kunnes arvaukset osuvat.
 Tästä seuraa myös, että ensimmäinen versio on turvallinen kokeilla millä tahansa kansiolla:
 se vain lukee.
 
+## Kieli (päätös 16.12.2026)
+
+Käyttöliittymä **pelkästään englanniksi** (myös omaan käyttöön), jotta julkaisuun ei tarvita
+käännöstä. Dokumentit ja koodin kommentit suomeksi kuten muissa projekteissa.
+Huom. tunnistuksen sanalistat ovat silti suomeksi ja englanniksi, koska tiedostot ovat
+molemmilla kielillä.
+
+## Ulkoasu ja teemat (kehittäjä 16.12.2026)
+
+Teemat tulevat myös Ullakkoon (Vihkon/Pumin tapaan), **mutta ei aluksi**. Ensimmäinen versio
+käyttää yhtä selkeää ulkoasua; teemat muutosjonossa ([tiekartta.md](tiekartta.md)).
+Rakennetaan värit alusta asti roolien kautta, jotta teemat on helppo lisätä myöhemmin.
+
 ## Avoimet kysymykset
 
 - Arkiston oletusrakenne (esim. `Arkisto\Kuitit\2026`) vai käyttäjä valitsee aina?
-- Kieli: suomi omaan käyttöön, englanti julkaisuun (kuten Lipastossa)?

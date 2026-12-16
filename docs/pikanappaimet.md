@@ -6,6 +6,7 @@ kirjataan tänne ennen toteutusta. Uusi näppäin lisätään tänne samalla kun
 
 **Pakollinen sääntö:** kaikki toimii pelkällä näppäimistöllä ([suunnitelma.md](suunnitelma.md)).
 
+Näppäinten kirjaimet valitaan englanninkielisten toimintojen mukaan (Archive, Keep, Later…).
 Samat näppäimet kuin Lipastossa, kun toiminto on sama (Del, F2, M, Ctrl+K, F1), jotta
 ohjelmasta toiseen ei tarvitse opetella uutta.
 
@@ -20,7 +21,7 @@ ohjelmasta toiseen ei tarvitse opetella uutta.
 | Space | Esikatselu (PDF:n ensimmäinen sivu, kuva, tekstin alku) |
 | Ctrl+Enter | Avaa tiedosto oletusohjelmassa |
 | Ctrl+Shift+Enter | Näytä tiedosto Resurssienhallinnassa |
-| V | Arvaus väärin: valitse oikea arvaus listasta (hiontavaihe) |
+| W | Wrong guess: valitse oikea arvaus listasta (hiontavaihe) |
 | 1–9 | Ryhmän valinta vasemmasta palkista (kun kohdistus siellä) |
 | Ctrl+O | Valitse läpikäytävä kansio |
 | F5 | Käy kansio läpi uudelleen |
@@ -34,14 +35,14 @@ ohjelmasta toiseen ei tarvitse opetella uutta.
 |---|---|
 | Enter | Hyväksy ehdotus; valinta siirtyy seuraavaan käsittelemättömään |
 | Del | Poista (roskakoriin) |
-| A, sitten 1–9 | Arkistoi: numero valitsee kohdekansion (ehdotetut ja viimeksi käytetyt) |
+| A, sitten 1–9 | Archive: numero valitsee kohdekansion (ehdotetut ja viimeksi käytetyt) |
 | M | Siirrä… (kansion valinta, kuten Lipastossa) |
-| S | Säilytä (jätä paikalleen, merkitään käsitellyksi) |
-| L | Myöhemmin (piiloon, kunnes palautetaan) |
+| K | Keep: säilytä (jätä paikalleen, merkitään käsitellyksi) |
+| L | Later: myöhemmin (piiloon, kunnes palautetaan) |
 | F2 | Nimeä uudelleen |
 | Shift+Enter | Hyväksy koko ryhmän ehdotukset (esikatselu ensin, peruutus oletus) |
 | Ctrl+Z / Ctrl+Y | Kumoa / tee uudelleen |
 | Ctrl+L | Loki (tehdyt toiminnot, peruminen) |
 
-Huom. V varataan jo ensimmäisessä versiossa arvauksen korjaamiseen; päätösnäppäimet on valittu
-niin, ettei niissä ole ristiriitaa (S, L, A, M eivät ole käytössä versiossa 1).
+Huom. W varataan jo ensimmäisessä versiossa arvauksen korjaamiseen; päätösnäppäimet on valittu
+niin, ettei niissä ole ristiriitaa (K, L, A, M eivät ole käytössä versiossa 1).

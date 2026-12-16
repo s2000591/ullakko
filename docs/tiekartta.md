@@ -5,6 +5,7 @@
 - **Tunnistus ensin** (kehittäjä 16.12.2026): ensimmäinen versio vain lukee ja näyttää arvaukset
   perusteluineen. Tunnistusta hiotaan oikeilla kansioilla ennen päätöksiä.
 - Ensin omaan käyttöön, Store myöhemmin (ehkä).
+- Käyttöliittymä pelkästään englanniksi.
 
 ## 1. Työn alla nyt
 
@@ -34,3 +35,4 @@ ryhmän hyväksyntä esikatselun kautta.
 - **"Avaa Lipastossa"** kuville (moduuli Lipasto-silta).
 - **Kaksoiskappaleet** (moduuli Kaksoiskappaleet).
 - **Tekoälytunnistus** valinnaisena moduulina (ei alkuun; erillinen päätös).
+- **Teemat** Vihkon/Pumin tapaan (ei aluksi): roolivärit, valmiit teemat, värien muokkaus.

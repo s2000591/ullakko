@@ -78,7 +78,7 @@ Sama sisältö (koko + tiiviste) eri nimellä: "sama kuin Ohje.pdf".
 ## Hiontavaihe (ensimmäinen versio)
 
 1. Ajetaan oikeisiin kansioihin (Downloads ensin).
-2. Kehittäjä käy listan läpi ja merkitsee väärät arvaukset (näppäimellä) sekä oikean arvauksen.
+2. Kehittäjä käy listan läpi ja merkitsee väärät arvaukset (W, Wrong guess) sekä oikean arvauksen.
 3. Väärät arvaukset kirjataan tiedostoon (paikallisesti), josta niitä käydään läpi ja
    sääntöjä parannetaan.
 4. Mittari: kuinka suuri osa tiedostoista saa oikean arvauksen, ja kuinka monta jää
