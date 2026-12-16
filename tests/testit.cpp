@@ -1,8 +1,6 @@
 #include "tunnistus.h"
 
 #include <QDir>
-#include <QPainter>
-#include <QPdfWriter>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -47,14 +45,35 @@ void kirjoita(const QString &polku, const QByteArray &data)
     f.write(data);
 }
 
+// Pieni PDF PDF:n omalla vakiofontilla (Helvetica): ei tarvitse koneen fontteja (CI:ssä ei ole).
 void teePdf(const QString &polku, const QString &teksti)
 {
-    QPdfWriter w(polku);
-    QPainter p(&w);
-    QFont f = p.font();
-    f.setPointSize(12);
-    p.setFont(f);
-    p.drawText(QRect(0, 0, w.width(), w.height()), Qt::TextWordWrap, teksti);
+    QByteArray sisalto = "BT /F1 14 Tf 72 760 Td 18 TL ";
+    for (QString rivi : teksti.split(u'\n')) {
+        rivi.remove(u'(').remove(u')').remove(u'\\');
+        sisalto += '(' + rivi.toLatin1() + ") ' ";
+    }
+    sisalto += "ET";
+    const QList<QByteArray> oliot{
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        "<< /Length " + QByteArray::number(sisalto.size()) + " >>\nstream\n" + sisalto + "\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    };
+    QByteArray pdf = "%PDF-1.4\n";
+    QList<int> kohdat;
+    for (int i = 0; i < oliot.size(); ++i) {
+        kohdat.append(int(pdf.size()));
+        pdf += QByteArray::number(i + 1) + " 0 obj\n" + oliot[i] + "\nendobj\n";
+    }
+    const int xref = int(pdf.size());
+    pdf += "xref\n0 " + QByteArray::number(oliot.size() + 1) + "\n0000000000 65535 f \n";
+    for (int k : kohdat)
+        pdf += QByteArray::number(k).rightJustified(10, '0') + " 00000 n \n";
+    pdf += "trailer\n<< /Size " + QByteArray::number(oliot.size() + 1) + " /Root 1 0 R >>\nstartxref\n"
+           + QByteArray::number(xref) + "\n%%EOF\n";
+    kirjoita(polku, pdf);
 }
 } // namespace
 

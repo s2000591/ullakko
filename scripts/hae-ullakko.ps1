@@ -1,4 +1,4 @@
-# Hakee Ullakkon uusimman onnistuneen Windows-buildin GitHubista ja purkaa sen kansioon
+# Hakee Ullakon uusimman onnistuneen Windows-buildin GitHubista ja purkaa sen kansioon
 # C:\dev\ullakko (vanha versio korvataan). Asetukset ovat rekisterissä, joten ne säilyvät.
 # Vaatii GitHub CLI:n (winget install GitHub.cli) ja kertaalleen: gh auth login
 #
