@@ -39,3 +39,8 @@ ryhmän hyväksyntä esikatselun kautta.
 - **Kaksoiskappaleet** (moduuli Kaksoiskappaleet).
 - **Tekoälytunnistus** valinnaisena moduulina (ei alkuun; erillinen päätös).
 - **Teemat** Vihkon/Pumin tapaan (ei aluksi): roolivärit, valmiit teemat, värien muokkaus.
+- **Pikanäppäinpaneeli** (kehittäjä 16.12.2026): oikeaan palkkiin pieni ikkuna, jossa ainakin
+  tärkeimmät näppäinkomennot. Ehdotus: tiedot ja esikatselu -paneelin alareunaan tiivis lista
+  (Enter, W, R, Space, Ctrl+F …), joka seuraa tilaa (lista / käsittelytila); piilotettavissa.
+  Pakollisen modulaarisuussäännön kanssa ristiriidassa vain, jos se on oletuksena näkyvissä:
+  päätettävä, onko se moduuli vai pysyvä apu (näppäimistösääntö puoltaa näkyvää).

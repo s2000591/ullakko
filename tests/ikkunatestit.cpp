@@ -1,5 +1,8 @@
 // Pääikkunan testit: oikein-merkintä, käsittelytila, säilyvyys.
 #include "paaikkuna.h"
+#include "rivi.h"
+
+#include <QApplication>
 
 #include <QFile>
 #include <QLabel>
@@ -75,6 +78,21 @@ private slots:
         // Yhteenveto kertoo tarkistetut.
         QVERIFY(w2.findChild<QLabel *>()->text().contains(QStringLiteral("Checked 2 of 3")));
         Q_UNUSED(eka)
+    }
+
+    void tummaTeemaLuettava()
+    {
+        // Tumma paletti (Windowsin tumma tila): tekstin on oltava vaalea, muuten se katoaa.
+        const QPalette alkup = QApplication::palette();
+        QPalette tumma = alkup;
+        tumma.setColor(QPalette::Base, QColor(0x20, 0x20, 0x20));
+        tumma.setColor(QPalette::Window, QColor(0x2b, 0x2b, 0x2b));
+        QApplication::setPalette(tumma);
+        QVERIFY(varit().teksti.lightness() > 160);
+        QVERIFY(varit().himmea.lightness() > 110);
+        QVERIFY(varit().valinta.lightness() < 100);
+        QApplication::setPalette(alkup);
+        QVERIFY(varit().teksti.lightness() < 80);
     }
 };
 

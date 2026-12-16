@@ -7,8 +7,24 @@
 
 const Varit &varit()
 {
-    static const Varit v;
-    return v;
+    // Vaalea sarja oletuksena; tumma, kun Windowsin tumma tila antaa tumman paletin
+    // (Qt 6.5+: Fusionin standardPalette seuraa järjestelmän väriteemaa). Ilman tätä
+    // tummat tekstivärit katosivat tummaa taustaa vasten (bugi 16.12.2026).
+    static const Varit vaalea;
+    static const Varit tumma = [] {
+        Varit v;
+        v.teksti = QColor(0xe6, 0xed, 0xf3);
+        v.himmea = QColor(0x9d, 0xa7, 0xb3);
+        v.valinta = QColor(0x1f, 0x3a, 0x5f);
+        v.kohdistus = QColor(0x58, 0xa6, 0xff);
+        v.varma = QColor(0x3f, 0xb9, 0x50);
+        v.todennakoinen = QColor(0x58, 0xa6, 0xff);
+        v.arvaus = QColor(0xd2, 0x99, 0x22);
+        v.tuntematon = QColor(0x8b, 0x94, 0x9e);
+        v.korjattu = QColor(0xbc, 0x8c, 0xff);
+        return v;
+    }();
+    return QApplication::palette().color(QPalette::Base).lightness() < 128 ? tumma : vaalea;
 }
 
 QColor varmuudenVari(Varmuus v)

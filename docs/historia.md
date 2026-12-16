@@ -1,5 +1,12 @@
 # Versiohistoria
 
+## Korjaus (16.12.2026, ilta): tumma teema
+
+- **Tekstit näkyvät tummalla teemalla:** listan rivit, tiedot ja esikatselu -paneelin otsikot ja
+  arvaukset sekä yhteenvedon tarkistusrivi käyttivät vaalean teeman kiinteitä värejä, jotka
+  katosivat Windowsin tumman tilan tummaa taustaa vasten. Värit valitaan nyt paletin mukaan
+  (vaalea tai tumma sarja, `varit()` rivi.cpp:ssä). Testi: tummaTeemaLuettava.
+
 ## v0.2.0 (16.12.2026): hionnan työkalut
 
 - **Oikein-merkintä:** Enter = arvaus oikein (lista ja kortti), valinta siirtyy seuraavaan.
