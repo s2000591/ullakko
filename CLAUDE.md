@@ -20,4 +20,9 @@ Lue ennen muutoksia [docs/suunnitelma.md](docs/suunnitelma.md), erityisesti:
   ([docs/tiekartta.md](docs/tiekartta.md) tai aiheen tiedostoon docs/), ja toteutetaan vasta
   luvalla. Bugit saa korjata heti. Valmis versio kirjataan [docs/historia.md](docs/historia.md):hen.
 
+- **Kehittäjän muistiinpanot:** hän kirjoittaa ideoita Kotiruudun muistioon, repoon
+  `s2000591/muistio` (yksi .md per aihe juuressa; Ullakosta `ullakko.md`). Kun hän sanoo laittaneensa
+  muistiinpanon tai viittaa muistioonsa, lue ne sieltä (liitä repo istuntoon ja `git pull`).
+  Muistiinpanojen ideat kirjataan tiekarttaan kuten muutkin ideat.
+
 Kaikki dokumentit ja mihin mikin kirjataan: [docs/README.md](docs/README.md).
