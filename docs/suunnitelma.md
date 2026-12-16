@@ -215,7 +215,7 @@ molemmilla kielillä.
 ## Ulkoasu ja teemat (kehittäjä 16.12.2026)
 
 **Teemat v0.3.0** (kehittäjä 16.12.2026: "tee teemat ullakkoon"). Teemamoottori `src/teemat.*` on
-**yhteinen Kotiruudun kanssa** (sama tiedosto molemmissa, sama teemaluettelo; muutos molempiin).
+**yhteinen Kotiruudun ja Vihkon kanssa** (sama tiedosto kaikissa, sama teemaluettelo v0.5.0:sta; muutos kaikkiin).
 Ullakon omat roolit (`Varit`, rivi.cpp) lasketaan teeman rooleista: varma = Onnistui,
 todennäköinen = Linkki, arvaus = Käynnissä, korjattu = Virheen ja Linkin välinen violetti.
 Toissijainen teksti ja valinnan tausta mukautuvat kontrastiin. Testi teematLuettaviaUllakossa

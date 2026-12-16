@@ -1,5 +1,10 @@
 # Versiohistoria
 
+## v0.5.0 (16.12.2026): yhteinen teemaluettelo
+
+- Yhteinen teemaluettelo (kehittäjä 16.12.2026: "yhteinen teemaluettelo ok, hyvä idea"): samat teemat Ullakossa, Kotiruudussa ja Vihkossa (src/teemat.* yhteinen tiedosto).
+  Vihkosta uudet teemat 80s Neon, CGA ja Nakkikioski (Ctrl+Shift+T).
+
 ## v0.4.0 (16.12.2026): Web search -moduuli ja moduulien kytkentä
 
 - Kehittäjän muistiinpano (ullakko.md): "mahdollisuus googlata jotain tiedostoa tai esim. jos

@@ -9,14 +9,9 @@
 // Roolit teemamoottorista (teemat.h, yhteinen Kotiruudun kanssa). Ullakon omat roolit:
 // varma = Onnistui, todennäköinen = Linkki, arvaus = Käynnissä, korjattu = Virheen ja Linkin
 // välinen violetti (yksiväriteemoissa kirkas). Testi: teematLuettaviaUllakossa.
-static QColor sekoita(const QColor &a, const QColor &b, double t)
-{
-    return QColor::fromRgbF(float(a.redF() + (b.redF() - a.redF()) * t), float(a.greenF() + (b.greenF() - a.greenF()) * t),
-                            float(a.blueF() + (b.blueF() - a.blueF()) * t));
-}
-
 Varit varitTeemasta(const teemat::Teema &t)
 {
+    using teemat::sekoita;
     using teemat::Rooli;
     Varit v;
     v.teksti = t.teksti;
