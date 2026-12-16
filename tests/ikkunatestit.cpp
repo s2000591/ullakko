@@ -6,6 +6,10 @@
 #include <QListWidget>
 #include <QDialog>
 #include "teemat.h"
+#include "moduulit.h"
+#include <QAction>
+#include <QDesktopServices>
+#include <QUrlQuery>
 
 #include <QApplication>
 
@@ -16,6 +20,15 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+
+// Sieppaa QDesktopServices::openUrl-kutsun testissä.
+class Sieppari : public QObject {
+    Q_OBJECT
+public:
+    QUrl osoite;
+public slots:
+    void avaa(const QUrl &u) { osoite = u; }
+};
 
 class Ikkunatestit : public QObject {
     Q_OBJECT
@@ -83,6 +96,50 @@ private slots:
         // Yhteenveto kertoo tarkistetut.
         QVERIFY(w2.findChild<QLabel *>()->text().contains(QStringLiteral("Checked 2 of 3")));
         Q_UNUSED(eka)
+    }
+
+    void verkkohakuModuuli()
+    {
+        // Pois päältä (oletus): G:tä eikä valikkoriviä ole lainkaan.
+        QSettings().remove(QStringLiteral("modules/websearch"));
+        Paaikkuna w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        auto gToiminto = [&w]() -> QAction * {
+            for (QAction *a : w.findChildren<QAction *>())
+                if (a->shortcut() == QKeySequence(Qt::Key_G))
+                    return a;
+            return nullptr;
+        };
+        QVERIFY(!gToiminto());
+        // Päälle Modules-ikkunasta näppäimistöllä: Space kytkee, Enter hyväksyy.
+        QTimer::singleShot(0, &w, [&w] {
+            auto *l = w.moduuliValitsin()->findChild<QListWidget *>();
+            QTest::keyClick(l, Qt::Key_Space);
+            QCOMPARE(l->item(0)->checkState(), Qt::Checked);
+            QTest::keyClick(l, Qt::Key_Return);
+        });
+        w.valitseModuulit();
+        QVERIFY(gToiminto());
+        QVERIFY(QSettings().value(QStringLiteral("modules/websearch")).toBool());
+        // G avaa selaimeen haun valitun tiedoston nimellä (osoite siepataan, selainta ei avata).
+        Sieppari s;
+        QDesktopServices::setUrlHandler(QStringLiteral("https"), &s, "avaa");
+        w.kayLapi(kansio_.path());
+        odota(w);
+        QListView *l = lista(w);
+        l->setFocus();
+        l->setCurrentIndex(l->model()->index(0, 0));
+        const QString nimi = l->currentIndex().data().toString();
+        gToiminto()->trigger();
+        QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
+        QCOMPARE(s.osoite.host(), QStringLiteral("www.google.com"));
+        QVERIFY(QUrlQuery(s.osoite).queryItemValue(QStringLiteral("q"), QUrl::FullyDecoded).endsWith(QStringLiteral(".txt")));
+        Q_UNUSED(nimi)
+        // Pois päältä: toiminto katoaa heti.
+        moduulit::asetaPaalle(QStringLiteral("websearch"), false);
+        w.paivitaModuulit();
+        QVERIFY(!gToiminto());
     }
 
     void tummaTeemaLuettava()

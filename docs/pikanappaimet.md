@@ -34,6 +34,7 @@ ohjelmasta toiseen ei tarvitse opetella uutta.
 | F1, ? | Pikanäppäinlista |
 | Ctrl+Q | Lopeta |
 | Ctrl+T | Teema: Light → Dark → System (v0.3.0) |
+| G | Web search -moduuli (vain päällä ollessaan): hae valittu tiedosto verkosta (v0.4.0). Huom. kuten W, ei toimi listan kirjoittamalla hyppäämisessä |
 | Ctrl+Shift+T | Teemavalitsin: nuolet esikatselevat, Enter pitää, Esc peruu (v0.3.0) |
 
 ## 2. Suunnitellut (päätökset, myöhempi versio)

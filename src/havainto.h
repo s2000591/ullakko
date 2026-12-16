@@ -26,6 +26,7 @@ struct Havainto {
     QString lahde;             // latausosoitteen palvelin, esim. "www.thomann.de"
     QString lahdeOsoite;       // koko HostUrl
     QString lahdeSivu;         // ReferrerUrl
+    QString tuote, valmistaja; // exen / MSI:n versiotiedoista (Windows), esim. haku verkosta
     QStringList tiedot;        // muut näytettävät tiedot ("Already installed: ...", "Contains 12 VST plugins")
     QString sisaltoKatkelma;   // PDF:n tai tekstin alku esikatselua varten
 

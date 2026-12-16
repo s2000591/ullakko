@@ -1,9 +1,11 @@
 #include "tunnistus.h"
+#include "verkkohaku.h"
 
 #include <QDir>
 #include <private/qzipwriter_p.h>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUrlQuery>
 
 namespace {
 bool onVihje(const QList<Vihje> &v, Arvaus a)
@@ -81,6 +83,21 @@ void teePdf(const QString &polku, const QString &teksti)
 class Testit : public QObject {
     Q_OBJECT
 private slots:
+    void verkkohakuLause()
+    {
+        Havainto h;
+        h.nimi = QStringLiteral("setup_x64.exe");
+        QCOMPARE(verkkohaku::hakulause(h), QStringLiteral("setup_x64.exe"));
+        h.tuote = QStringLiteral("Sheep Tracker");
+        h.valmistaja = QStringLiteral("Innocent Sheep Corporation");
+        QCOMPARE(verkkohaku::hakulause(h), QStringLiteral("\"Sheep Tracker\" Innocent Sheep Corporation setup_x64.exe"));
+        h.tuote = QStringLiteral("Innocent Sheep Corporation Tracker");  // valmistaja jo tuotteessa
+        QCOMPARE(verkkohaku::hakulause(h), QStringLiteral("\"Innocent Sheep Corporation Tracker\" setup_x64.exe"));
+        const QUrl u = verkkohaku::osoite(QStringLiteral("\"Sheep & co\" a+b"));
+        QCOMPARE(u.host(), QStringLiteral("www.google.com"));
+        QCOMPARE(QUrlQuery(u).queryItemValue(QStringLiteral("q"), QUrl::FullyDecoded), QStringLiteral("\"Sheep & co\" a+b"));
+    }
+
     void zoneIdentifier()
     {
         const Latausosoite l = puraZoneIdentifier(QStringLiteral(

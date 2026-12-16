@@ -91,6 +91,17 @@ poiketa ilman kehittäjän erillistä päätöstä:
 | Lipasto-silta | "Avaa Lipastossa" kuville |
 | Kaksoiskappaleet | Sama sisältö eri nimellä (tiiviste) |
 | Tekoälytunnistus | Valinnainen, ei alkuun; erillinen päätös (tietosuoja, kulut) |
+| **Web search** ✅ v0.4.0 | G hakee valitun tiedoston verkosta selaimessa: exeistä ja MSI:stä versiotietojen tuote ja valmistaja, muuten tiedostonimi. Näkyy päällä ollessaan Guess-valikossa (ja F1, Ctrl+K). |
+
+**Moduulien kytkentä (v0.4.0):** View > Modules… (myös Ctrl+K). Lista, Space kytkee, Enter
+hyväksyy. Asetukset `modules/<id>` (QSettings). Rekisteri `src/moduulit.*`; moduulin toiminnot
+lisätään valikkoon vain, kun moduuli on päällä (`Paaikkuna::paivitaModuulit`), joten pois
+päältä ei näy mitään, ei myöskään pikanäppäintä.
+
+**Paikallinen-linjauksen tarkennus (kehittäjä 16.12.2026):** Web search on ainoa verkkoon
+liittyvä toiminto. Ullakko ei itse ota yhteyttä eikä lähetä tiedostoa: se antaa selaimelle
+Googlen hakuosoitteen hakusanoilla (tiedostonimi, tuote, valmistaja), ja vain käyttäjän
+painalluksesta.
 
 ## PAKOLLINEN SÄÄNTÖ: toimii hyvin pelkällä näppäimistöllä (kehittäjä 16.12.2026)
 

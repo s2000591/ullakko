@@ -10,6 +10,8 @@
 class Esikatselu;
 class Havaintomalli;
 class QDialog;
+class QAction;
+class QMenu;
 class QLabel;
 class QLineEdit;
 class QListView;
@@ -62,6 +64,15 @@ private:
     QString teema_;
     bool esikatselu__ = false;
     QDialog *teemaValitsin_ = nullptr;
+public:
+    void valitseModuulit();              // View > Modules…: Space kytkee
+    void paivitaModuulit();              // lisää / poistaa päällä olevien moduulien toiminnot
+    void haeVerkosta();                  // G (Web search -moduuli)
+    QDialog *moduuliValitsin() const { return moduuliValitsin_; }  // testejä varten
+private:
+    QDialog *moduuliValitsin_ = nullptr;
+    QMenu *arvausValikko_ = nullptr;
+    QAction *verkkohaku_ = nullptr;
 
     QString kansio_;
     Havaintomalli *malli_;

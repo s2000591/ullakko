@@ -877,6 +877,7 @@ Havainto tunnista(const QFileInfo &fi, const Konteksti &k)
         if (lue && paate == u"msi") {
             const auto [aihe, tekija] = msinTiedot(h.polku);
             tuote = aihe;
+            h.valmistaja = tekija;
             if (!aihe.isEmpty())
                 h.tiedot.append(tekija.isEmpty() ? aihe : QStringLiteral("%1 by %2").arg(aihe, tekija));
         }
@@ -891,7 +892,8 @@ Havainto tunnista(const QFileInfo &fi, const Konteksti &k)
         }
         if (lue && paate == u"exe") {
             const Versiotiedot v = lueVersiotiedot(h.polku);
-            tuote = v.tuote;
+            tuote = v.tuote.isEmpty() ? v.kuvaus : v.tuote;
+            h.valmistaja = v.valmistaja;
             QString kuvaus = v.tuote.isEmpty() ? v.kuvaus : v.tuote;
             if (!kuvaus.isEmpty())
                 h.tiedot.append(QStringLiteral("%1%2%3").arg(kuvaus,
@@ -899,6 +901,7 @@ Havainto tunnista(const QFileInfo &fi, const Konteksti &k)
                                                              v.versio.isEmpty() ? QString() : QStringLiteral(", version ") + v.versio));
         }
 #endif
+        h.tuote = tuote;
         if (const AsennettuOhjelma *a = loydaAsennettu(tuote, h.nimi, k.asennetut)) {
             QString t = QStringLiteral("Already installed: %1").arg(a->nimi);
             if (!a->versio.isEmpty())

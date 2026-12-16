@@ -1,5 +1,15 @@
 # Versiohistoria
 
+## v0.4.0 (16.12.2026): Web search -moduuli ja moduulien kytkentä
+
+- Kehittäjän muistiinpano (ullakko.md): "mahdollisuus googlata jotain tiedostoa tai esim. jos
+  on exejä, jos ei heti selviä, mikä se ohjelma on". **G** avaa selaimeen Googlen haun: exeistä
+  ja MSI:stä versiotietojen tuote lainausmerkeissä ja valmistaja, lisäksi tiedostonimi.
+- Ensimmäinen moduuli: Web search, oletuksena pois. **View > Modules…** (myös Ctrl+K) kytkee
+  moduulit (Space, Enter). Pois päältä toimintoa tai G:tä ei ole lainkaan.
+- Paikallinen-linjaus tarkennettu: Ullakko itse ei ota verkkoyhteyttä, vain selain hakee.
+- Testit: verkkohakuLause, verkkohakuModuuli.
+
 ## v0.3.0 (16.12.2026): teemat
 
 - Kehittäjä: "tee teemat ullakkoon". Teemamoottori on yhteinen Kotiruudun kanssa (src/teemat.*):

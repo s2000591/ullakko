@@ -4,6 +4,8 @@
 #include "paletti.h"
 #include "rivi.h"
 #include "teemat.h"
+#include "moduulit.h"
+#include "verkkohaku.h"
 #include "tunnistus.h"
 #include "versio.h"
 
@@ -172,6 +174,7 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
     arvaus->addSeparator();
     arvaus->addAction(QStringLiteral("&Filter"), QKeySequence::Find, this, &Paaikkuna::naytaSuodatus);
     arvaus->addAction(QStringLiteral("&Statistics…"), QKeySequence(QStringLiteral("Ctrl+I")), this, &Paaikkuna::naytaTilasto);
+    arvausValikko_ = arvaus;
     arvaus->addSeparator();
     arvaus->addAction(QStringLiteral("&Edit words and sites…"), QKeySequence(QStringLiteral("Ctrl+E")), this,
                       &Paaikkuna::muokkaaSaantoja);
@@ -186,6 +189,7 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
         esikatselu_->setVisible(nakyy && keski_->currentIndex() == 0);
     });
     nakyma->addAction(QStringLiteral("&Command palette…"), QKeySequence(QStringLiteral("Ctrl+K")), this, &Paaikkuna::naytaPaletti);
+    nakyma->addAction(QStringLiteral("&Modules…"), this, &Paaikkuna::valitseModuulit);
     nakyma->addSeparator();
     nakyma->addAction(QStringLiteral("&Theme: Light / Dark / System"), QKeySequence(QStringLiteral("Ctrl+T")), this,
                       [this] { asetaTeema(teemat::seuraava(teema_)); });
@@ -194,6 +198,7 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
     QMenu *ohje = menuBar()->addMenu(QStringLiteral("&Help"));
     QAction *nappaimet = ohje->addAction(QStringLiteral("&Keyboard shortcuts"), this, &Paaikkuna::naytaNappaimet);
     nappaimet->setShortcuts({QKeySequence(Qt::Key_F1), QKeySequence(QStringLiteral("?"))});
+    paivitaModuulit();   // päällä olevien moduulien toiminnot (oletuksena ei mitään)
 
     // Läpikäynti: tulokset listaan sitä mukaa; ryhmät ja yhteenveto päivitetään harvemmin.
     auto *paivitys = new QTimer(this);
@@ -659,6 +664,66 @@ void Paaikkuna::naytaTilasto()
     t->setFocus();
     d.resize(620, 480);
     d.exec();
+}
+
+void Paaikkuna::paivitaModuulit()
+{
+    // Hae verkosta (websearch): pois päältä toimintoa ei ole lainkaan (ei valikkoriviä, ei G:tä).
+    const bool haku = moduulit::paalla(QStringLiteral("websearch"));
+    if (haku && !verkkohaku_) {
+        verkkohaku_ = new QAction(QStringLiteral("Search the &web"), this);
+        verkkohaku_->setShortcut(QKeySequence(Qt::Key_G));
+        connect(verkkohaku_, &QAction::triggered, this, &Paaikkuna::haeVerkosta);
+        arvausValikko_->addAction(verkkohaku_);
+    } else if (!haku && verkkohaku_) {
+        delete verkkohaku_;
+        verkkohaku_ = nullptr;
+    }
+}
+
+void Paaikkuna::haeVerkosta()
+{
+    const Havainto *h = valittu();
+    if (!h)
+        return;
+    const QString lause = verkkohaku::hakulause(*h);
+    if (lause.isEmpty())
+        return;
+    // Ainoa verkkoon liittyvä toiminto: selain avaa haun. Ullakko ei itse ota yhteyttä eikä lähetä tiedostoa.
+    QDesktopServices::openUrl(verkkohaku::osoite(lause));
+    statusBar()->showMessage(QStringLiteral("Searching the web for: %1").arg(lause), 6000);
+}
+
+void Paaikkuna::valitseModuulit()
+{
+    QDialog d(this);
+    d.setWindowTitle(QStringLiteral("Modules"));
+    auto *l = new QListWidget(&d);
+    for (const moduulit::Moduuli &m : moduulit::kaikki()) {
+        auto *it = new QListWidgetItem(QStringLiteral("%1 — %2").arg(m.nimi, m.kuvaus), l);
+        it->setData(Qt::UserRole, m.id);
+        it->setFlags(it->flags() | Qt::ItemIsUserCheckable);
+        it->setCheckState(moduulit::paalla(m.id) ? Qt::Checked : Qt::Unchecked);
+    }
+    l->setWordWrap(true);
+    l->setCurrentRow(0);
+    auto *napit = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    connect(napit, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(napit, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    auto *asettelu = new QVBoxLayout(&d);
+    asettelu->addWidget(new QLabel(QStringLiteral("Space turns a module on or off · Enter keeps · Esc cancels"), &d));
+    asettelu->addWidget(l);
+    asettelu->addWidget(napit);
+    d.resize(560, 260);
+    moduuliValitsin_ = &d;
+    l->setFocus();
+    const bool ok = d.exec() == QDialog::Accepted;
+    moduuliValitsin_ = nullptr;
+    if (!ok)
+        return;
+    for (int i = 0; i < l->count(); ++i)
+        moduulit::asetaPaalle(l->item(i)->data(Qt::UserRole).toString(), l->item(i)->checkState() == Qt::Checked);
+    paivitaModuulit();
 }
 
 void Paaikkuna::naytaTeema(const QString &id)

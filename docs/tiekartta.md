@@ -40,12 +40,9 @@ ryhmän hyväksyntä esikatselun kautta.
 - **Tekoälytunnistus** valinnaisena moduulina (ei alkuun; erillinen päätös).
 - ~~Teemat~~ **tehty v0.3.0** (teemamoottori yhteinen Kotiruudun kanssa). Jatko: värien muokkaus /
   oma teema asetuksista (yhdessä Kotiruudun kanssa).
-- **Hae verkosta** (kehittäjän muistiinpano ullakko.md, 16.12.2026): mahdollisuus googlata
-  tiedosto, erityisesti exet, kun ei heti selviä, mikä ohjelma se on (esim. "mikä se
-  innocent_sheep_corporationin tekemä ohjelma olikaan"). Ehdotus: näppäin (G vapaa) avaa
-  selaimeen haun tiedostonimellä; exeistä mukaan versiotiedot (valmistaja, tuotenimi), jos ne
-  saadaan luettua. Ullakko itse ei ota verkkoyhteyttä eikä lähetä tiedostoa, vain hakusanat
-  selaimelle ja vain käyttäjän painalluksesta. Linjaus "Paikallinen" tarkennettava ennen toteutusta.
+- ~~Hae verkosta~~ **tehty v0.4.0** moduulina Web search (kehittäjän muistiinpano ullakko.md;
+  "Voit tehdä g haun ullakkoon" 16.12.2026). Jatkoideoita: hakukoneen valinta, haku myös
+  latausosoitteen palvelimella.
 - **Pikanäppäinpaneeli** (kehittäjä 16.12.2026): oikeaan palkkiin pieni ikkuna, jossa ainakin
   tärkeimmät näppäinkomennot. Ehdotus: tiedot ja esikatselu -paneelin alareunaan tiivis lista
   (Enter, W, R, Space, Ctrl+F …), joka seuraa tilaa (lista / käsittelytila); piilotettavissa.

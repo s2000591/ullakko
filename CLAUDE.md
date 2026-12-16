@@ -15,7 +15,8 @@ Lue ennen muutoksia [docs/suunnitelma.md](docs/suunnitelma.md), erityisesti:
 - **Pikanäppäimet tarkistetaan ennen tekemisen alkamista:** [docs/pikanappaimet.md](docs/pikanappaimet.md).
 - **Käyttöliittymä englanniksi**, dokumentit ja kommentit suomeksi.
 - **Paikallinen:** ei verkkoyhteyksiä eikä tiedostojen lähettämistä; OneDriven pilvitiedostoja
-  ei ladata.
+  ei ladata. Ainoa poikkeus (kehittäjä 16.12.2026): Web search -moduuli (oletuksena pois) avaa
+  käyttäjän painalluksesta (G) selaimeen haun hakusanoilla; Ullakko itse ei ota yhteyttä.
 - **Työtapa:** kehittäjän ideoita ei toteuteta heti, vaan ne kirjataan
   ([docs/tiekartta.md](docs/tiekartta.md) tai aiheen tiedostoon docs/), ja toteutetaan vasta
   luvalla. Bugit saa korjata heti. Valmis versio kirjataan [docs/historia.md](docs/historia.md):hen.
