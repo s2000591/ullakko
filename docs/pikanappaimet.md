@@ -4,7 +4,8 @@
 uuden ominaisuuden tekeminen alkaa**. Jos näppäin on varattu, ristiriita ratkaistaan ja päätös
 kirjataan tänne ennen toteutusta. Uusi näppäin lisätään tänne samalla kun se otetaan käyttöön.
 
-**Pakollinen sääntö:** kaikki toimii pelkällä näppäimistöllä ([suunnitelma.md](suunnitelma.md)).
+**Pakollinen sääntö:** ydinkäyttö toimii pelkällä näppäimistöllä; poikkeukset kirjataan
+([suunnitelma.md](suunnitelma.md)).
 
 Näppäinten kirjaimet valitaan englanninkielisten toimintojen mukaan (Archive, Keep, Later…).
 Samat näppäimet kuin Lipastossa, kun toiminto on sama (Del, F2, M, Ctrl+K, F1), jotta
@@ -43,6 +44,8 @@ ohjelmasta toiseen ei tarvitse opetella uutta.
 | Shift+Enter | Hyväksy koko ryhmän ehdotukset (esikatselu ensin, peruutus oletus) |
 | Ctrl+Z / Ctrl+Y | Kumoa / tee uudelleen |
 | Ctrl+L | Loki (tehdyt toiminnot, peruminen) |
+| H | Hide handled: käsitellyt piiloon / näkyviin (myös asetus) |
+| R | Review: käsittelytila valitulle ryhmälle (yksi tiedosto kerrallaan) |
 
 Huom. W varataan jo ensimmäisessä versiossa arvauksen korjaamiseen; päätösnäppäimet on valittu
 niin, ettei niissä ole ristiriitaa (K, L, A, M eivät ole käytössä versiossa 1).

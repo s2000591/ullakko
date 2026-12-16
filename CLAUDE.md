@@ -9,9 +9,11 @@ Lue ennen muutoksia [docs/suunnitelma.md](docs/suunnitelma.md), erityisesti:
   peruttavissa.
 - **PAKOLLINEN SÄÄNTÖ: modulaarisuus, ei valikkojen täyttämistä.** Jokainen uusi ominaisuus
   menee moduuliin, joka on oletuksena pois päältä eikä näy mitenkään, kun se on pois.
-- **PAKOLLINEN SÄÄNTÖ: toimii hyvin pelkällä näppäimistöllä.** Jokainen toiminto alusta loppuun
-  ilman hiirtä; päätös yksi näppäin ja valinta siirtyy seuraavaan.
+- **PAKOLLINEN SÄÄNTÖ: toimii hyvin pelkällä näppäimistöllä.** Ydinkäyttö alusta loppuun ilman
+  hiirtä; päätös yksi näppäin ja valinta siirtyy seuraavaan. Jos jokin alkaa käydä hankalaksi
+  näppäimistöllä, poikkeus kirjataan suunnitelmaan perusteluineen.
 - **Pikanäppäimet tarkistetaan ennen tekemisen alkamista:** [docs/pikanappaimet.md](docs/pikanappaimet.md).
+- **Käyttöliittymä englanniksi**, dokumentit ja kommentit suomeksi.
 - **Paikallinen:** ei verkkoyhteyksiä eikä tiedostojen lähettämistä; OneDriven pilvitiedostoja
   ei ladata.
 - **Työtapa:** kehittäjän ideoita ei toteuteta heti, vaan ne kirjataan

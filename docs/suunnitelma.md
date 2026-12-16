@@ -96,6 +96,13 @@ poiketa ilman kehittäjän erillistä päätöstä:
 
 Ullakon käyttö on toistoa: katso arvaus, päätä, seuraava. Sen pitää sujua ilman hiirtä.
 
+**Tarkennus (kehittäjä 16.12.2026):** ihan kaikkea ei välttämättä tarvitse tehdä
+näppäimistöllä, jos se alkaa käydä hankalaksi; seurataan tilannetta. Tavoite on edelleen, että
+ydinkäyttö (läpikäynti, arvausten tarkastelu, päätökset) sujuu kokonaan näppäimistöllä.
+Poikkeus (esim. harvoin käytetty asetus) kirjataan tähän perusteluineen.
+
+Poikkeukset: (ei vielä)
+
 1. **Jokainen toiminto on tehtävissä näppäimistöllä.** Ei yhtään vain hiirellä toimivaa
    toimintoa, valintaa tai asetusta. Hiiri on lisä, ei vaatimus.
 2. **Päätös on yksi näppäin**, ja sen jälkeen valinta siirtyy automaattisesti **seuraavaan
@@ -139,14 +146,24 @@ Ei piiloteta help-tiedostoon, mutta ei hypitä silmille. Kerrokset kevyimmästä
   piilottaa tiedoston, kunnes sen palauttaa).
 - **Arkisto:** kohdekansio, johon tiedosto siirretään säilöön.
 
-## Ikkunan rakenne (luonnos)
+## Ikkunan rakenne (päätös 16.12.2026)
 
+Kaksi näkymää: **lista** on oletus, ja **käsittelytila** (yksi tiedosto kerrallaan isona
+korttina, kuten sähköpostin läpikäynti) avautuu listasta valitulle ryhmälle. Lista näyttää
+kokonaisuuden, kortit auttavat pääsemään sen läpi.
+
+- **Ylhäällä:** yhden rivin yhteenveto, esim. "412 files, 6.2 GB: 38 installers (25 already
+  installed), 51 PDFs, 12 unfinished downloads, 40 unknown".
+- **Listarivi on kaksirivinen:** nimen alla himmeämpänä arvaus ja perustelu, ettei silmän
+  tarvitse hyppiä tietopaneeliin.
+- **Käsitellyt tiedostot:** piilotus päälle/pois optiolla ja pikanäppäimellä (H)
+  (kehittäjä 16.12.2026).
 - **Vasen:** kansiot, joita käydään läpi (Downloads oletuksena), ja ryhmät arvauksen mukaan
   (Asennusohjelmat, Pakatut, Kuitit, Laskut, Ohjekirjat, Kuvat, Kopiot, Keskeneräiset, Tuntematon)
   lukumäärineen.
 - **Keski:** tiedostolista: nimi, arvaus, ehdotus, koko, ikä. Käsitellyt himmennettyinä tai
   piilossa.
-- **Oikea:** valitun tiedoston tiedot: perustelu, latausosoite, esikatselu (PDF:n ensimmäinen
+- **Oikea (piilotettavissa):** valitun tiedoston tiedot: perustelu, latausosoite, esikatselu (PDF:n ensimmäinen
   sivu, kuvan pikkukuva, tekstin alku), päätösnapit pikanäppäimineen.
 - **Alhaalla:** viimeisin toiminto ja Kumoa.
 
