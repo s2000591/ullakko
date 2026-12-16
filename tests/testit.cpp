@@ -1,7 +1,7 @@
 #include "tunnistus.h"
 
 #include <QDir>
-#include <QtGui/private/qzipwriter_p.h>
+#include <private/qzipwriter_p.h>
 #include <QTemporaryDir>
 #include <QTest>
 

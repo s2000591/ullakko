@@ -16,7 +16,7 @@
 
 #include <algorithm>
 
-#include <QtGui/private/qzipreader_p.h>
+#include <private/qzipreader_p.h>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
