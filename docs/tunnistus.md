@@ -8,7 +8,7 @@ tunnistus, ja sitä hiotaan oikeilla kansioilla ennen päätöksiä (kehittäjä
 - **Alkuun ilman tekoälyä** (kehittäjä 16.12.2026): nimi, teksti, latausosoite ja tiedoston
   rakenne riittävät. Kaikki koneella, ei verkkoa.
 - **Jokaisella arvauksella on perustelu**, joka näytetään käyttäjälle selkokielisenä
-  ("ladattu sivulta thomann.de", "tekstissä 'eräpäivä' ja viitenumero"). Ilman perustelua
+  (käyttöliittymä englanniksi, esim. "Downloaded from thomann.de", "Text contains 'eräpäivä' and a reference number"). Ilman perustelua
   arvaukseen ei voi luottaa, eikä sitä voi korjata.
 - **Varmuus näkyy:** varma / todennäköinen / arvaus / tuntematon. "Tuntematon" on rehellinen
   vastaus, ei virhe.
