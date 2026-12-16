@@ -22,6 +22,7 @@
 #include <windows.h>
 #include <wincrypt.h>
 #include <msi.h>
+#include <msiquery.h>
 #endif
 
 namespace {
