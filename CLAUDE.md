@@ -1,11 +1,21 @@
 # Ullakko: ohjeet koodia tai suunnitelmaa muuttavalle
 
-Lue ennen muutoksia [docs/suunnitelma.md](docs/suunnitelma.md).
+Lue ennen muutoksia [docs/suunnitelma.md](docs/suunnitelma.md), erityisesti:
 
 - **Tärkein tehtävä on selvittää, mitä tiedostot ovat.** Siivous tulee sen jälkeen.
-- **Ei tuhoja huomaamatta:** poisto aina roskakoriin, siirrot peruttavissa, kaikesta loki.
-  Mitään ei tehdä ilman käyttäjän hyväksyntää.
-- **Paikallinen:** ei verkkoyhteyksiä eikä tiedostojen lähettämistä (tekoäly vain mahdollisena
-  valinnaisena moduulina myöhemmin, erillisellä päätöksellä).
-- **Työtapa:** kehittäjän ideoita ei toteuteta heti, vaan ne kirjataan tiedostoon
-  [docs/tiekartta.md](docs/tiekartta.md), ja toteutetaan vasta luvalla. Bugit saa korjata heti.
+  Ensimmäinen versio on pelkkä tunnistus (ei siirrä eikä poista mitään).
+- **Ohjelma ei koskaan tee tuhoja huomaamatta:** ehdottaa, ei päätä; useamman tiedoston
+  toiminnoissa esikatselu ja peruutus oletuksena; poisto vain roskakoriin; kaikki lokiin ja
+  peruttavissa.
+- **PAKOLLINEN SÄÄNTÖ: modulaarisuus, ei valikkojen täyttämistä.** Jokainen uusi ominaisuus
+  menee moduuliin, joka on oletuksena pois päältä eikä näy mitenkään, kun se on pois.
+- **PAKOLLINEN SÄÄNTÖ: toimii hyvin pelkällä näppäimistöllä.** Jokainen toiminto alusta loppuun
+  ilman hiirtä; päätös yksi näppäin ja valinta siirtyy seuraavaan.
+- **Pikanäppäimet tarkistetaan ennen tekemisen alkamista:** [docs/pikanappaimet.md](docs/pikanappaimet.md).
+- **Paikallinen:** ei verkkoyhteyksiä eikä tiedostojen lähettämistä; OneDriven pilvitiedostoja
+  ei ladata.
+- **Työtapa:** kehittäjän ideoita ei toteuteta heti, vaan ne kirjataan
+  ([docs/tiekartta.md](docs/tiekartta.md) tai aiheen tiedostoon docs/), ja toteutetaan vasta
+  luvalla. Bugit saa korjata heti. Valmis versio kirjataan [docs/historia.md](docs/historia.md):hen.
+
+Kaikki dokumentit ja mihin mikin kirjataan: [docs/README.md](docs/README.md).

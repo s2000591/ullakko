@@ -1,22 +1,36 @@
-# Tiekartta
+# Tiekartta: mitä tehdään ja missä järjestyksessä
+
+## Linjaukset
+
+- **Tunnistus ensin** (kehittäjä 16.12.2026): ensimmäinen versio vain lukee ja näyttää arvaukset
+  perusteluineen. Tunnistusta hiotaan oikeilla kansioilla ennen päätöksiä.
+- Ensin omaan käyttöön, Store myöhemmin (ehkä).
 
 ## 1. Työn alla nyt
 
-- Suunnitelma ([suunnitelma.md](suunnitelma.md)) kommentoitavana. Ei vielä koodia.
+- Dokumentit ja suunnitelma kommentoitavana. Ei vielä koodia.
 
-## 2. Ehdotus ensimmäiseksi versioksi (päättämättä)
+## 2. Ensimmäinen versio: tunnistus
 
-1. Kansion läpikäynti ja tunnistus: latausosoite, nimen kaavat, kopiot, keskeneräiset lataukset,
-   PDF:n teksti.
-2. Näkymä: tiedostot ryhmiteltyinä arvauksen mukaan, perustelu näkyvissä ("koska ladattu
-   sivulta X", "koska tekstissä on 'eräpäivä'").
-3. Päätökset ja loki: poista roskakoriin, arkistoi, jätä, päätän myöhemmin; peruminen.
+1. Runko: C++/Qt 6, Windows-käännös GitHub Actionsissa, hakuskripti `hae-ullakko.ps1`.
+2. Kansion läpikäynti taustasäikeessä.
+3. Tunnistimet ([tunnistus.md](tunnistus.md)): latausosoite, nimen kaavat, tyyppi ja rakenne
+   (asennusohjelmat, pakatut, kuvat), PDF:n teksti, ikä.
+4. Näkymä: ryhmät arvauksen mukaan, tiedostolista, tiedot ja perustelu, esikatselu.
+5. Hionta: "arvaus väärin" (V) ja väärien arvausten loki.
+6. Kaikki näppäimistöllä ([pikanappaimet.md](pikanappaimet.md), kohta 1).
 
-## 3. Muutosjono (uudet ideat)
+## 3. Sen jälkeen: päätökset
 
-### Ideat 16.12.2026
+Poista (roskakoriin), arkistoi (numerot), säilytä, myöhemmin, siirrä, kumoa ja loki,
+ryhmän hyväksyntä esikatselun kautta.
 
-- Oppiminen päätöksistä (säännöt syntyvät itsestään).
-- Dev-kansion siivous (pushatut kloonit, build-kansiot).
-- "Avaa Lipastossa" kuville.
-- Tekoälytunnistus valinnaisena moduulina (ei alkuun).
+## 4. Muutosjono (uudet ideat)
+
+### Ideat 16.12.2026 (kirjattu, ei toteutuslupaa)
+
+- **Oppiminen päätöksistä** (moduuli Oppiminen): säännöt syntyvät itsestään.
+- **Dev-kansion siivous** (moduuli Dev-kansio): pushatut kloonit, build-kansiot.
+- **"Avaa Lipastossa"** kuville (moduuli Lipasto-silta).
+- **Kaksoiskappaleet** (moduuli Kaksoiskappaleet).
+- **Tekoälytunnistus** valinnaisena moduulina (ei alkuun; erillinen päätös).
