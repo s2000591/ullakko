@@ -18,7 +18,9 @@ struct Varit {
     QColor tuntematon{0x9a, 0xa0, 0xa6};
     QColor korjattu{0x8b, 0x3f, 0xc0};
 };
-const Varit &varit();
+const Varit &varit();                     // nykyisen teeman värit
+namespace teemat { struct Teema; }
+Varit varitTeemasta(const teemat::Teema &t);
 QColor varmuudenVari(Varmuus v);
 
 QString kuvaaIka(const QDateTime &aika);          // "3 days", "2 years"

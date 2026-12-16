@@ -33,6 +33,8 @@ ohjelmasta toiseen ei tarvitse opetella uutta.
 | Ctrl+K | Komentopaletti |
 | F1, ? | Pikanäppäinlista |
 | Ctrl+Q | Lopeta |
+| Ctrl+T | Teema: Light → Dark → System (v0.3.0) |
+| Ctrl+Shift+T | Teemavalitsin: nuolet esikatselevat, Enter pitää, Esc peruu (v0.3.0) |
 
 ## 2. Suunnitellut (päätökset, myöhempi versio)
 

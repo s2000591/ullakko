@@ -3,6 +3,7 @@
 #include "malli.h"
 #include "paletti.h"
 #include "rivi.h"
+#include "teemat.h"
 #include "tunnistus.h"
 #include "versio.h"
 
@@ -51,6 +52,9 @@ QString saantotiedosto() { return datakansio() + QStringLiteral("/rules.json"); 
 
 Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
 {
+    // Teema ennen näkymiä. Oletus System (seuraa Windowsia), kuten ennen teemamoottoria.
+    teema_ = teemat::normalisoi(QSettings().value(QStringLiteral("theme"), QStringLiteral("system")).toString());
+    teemat::kayta(teema_);
     malli_ = new Havaintomalli(this);
     suodatin_ = new Suodatin(this);
     suodatin_->setSourceModel(malli_);
@@ -182,6 +186,10 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
         esikatselu_->setVisible(nakyy && keski_->currentIndex() == 0);
     });
     nakyma->addAction(QStringLiteral("&Command palette…"), QKeySequence(QStringLiteral("Ctrl+K")), this, &Paaikkuna::naytaPaletti);
+    nakyma->addSeparator();
+    nakyma->addAction(QStringLiteral("&Theme: Light / Dark / System"), QKeySequence(QStringLiteral("Ctrl+T")), this,
+                      [this] { asetaTeema(teemat::seuraava(teema_)); });
+    nakyma->addAction(QStringLiteral("Choose t&heme…"), QKeySequence(QStringLiteral("Ctrl+Shift+T")), this, &Paaikkuna::valitseTeema);
 
     QMenu *ohje = menuBar()->addMenu(QStringLiteral("&Help"));
     QAction *nappaimet = ohje->addAction(QStringLiteral("&Keyboard shortcuts"), this, &Paaikkuna::naytaNappaimet);
@@ -651,6 +659,75 @@ void Paaikkuna::naytaTilasto()
     t->setFocus();
     d.resize(620, 480);
     d.exec();
+}
+
+void Paaikkuna::naytaTeema(const QString &id)
+{
+    teemat::kayta(id);
+    esikatselu_->paivitaVarit();
+    esikatselu_->nayta(valittu());
+    if (keski_->currentIndex() != 0)
+        paivitaKortti();
+    lista_->viewport()->update();
+    ryhmat_->viewport()->update();
+    paivitaYhteenveto();
+}
+
+void Paaikkuna::asetaTeema(const QString &id)
+{
+    teema_ = teemat::normalisoi(id);
+    naytaTeema(teema_);
+    QSettings().setValue(QStringLiteral("theme"), teema_);
+    statusBar()->showMessage(QStringLiteral("Theme: %1 (Ctrl+T, Ctrl+Shift+T: all themes)").arg(teemat::naytettavaNimi(teema_)), 4000);
+}
+
+void Paaikkuna::valitseTeema()
+{
+    // Sama kuin Kotiruudussa: nuolet esikatselevat heti, Enter pitää, Esc palauttaa entisen.
+    QDialog d(this);
+    d.setWindowTitle(QStringLiteral("Theme"));
+    auto *l = new QListWidget(&d);
+    auto lisaa = [l](const QString &id) {
+        auto *it = new QListWidgetItem(teemat::naytettavaNimi(id), l);
+        it->setData(Qt::UserRole, id);
+    };
+    lisaa(QStringLiteral("system"));
+    for (const teemat::Teema &t : teemat::kaikki())
+        lisaa(t.id);
+    const QString alkuperainen = teema_;
+    for (int i = 0; i < l->count(); ++i)
+        if (l->item(i)->data(Qt::UserRole).toString() == alkuperainen)
+            l->setCurrentRow(i);
+    auto *napit = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    connect(napit, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(napit, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    connect(l, &QListWidget::itemActivated, &d, &QDialog::accept);
+    auto *asettelu = new QVBoxLayout(&d);
+    asettelu->addWidget(new QLabel(QStringLiteral("Arrows preview · Enter keeps · Esc cancels"), &d));
+    asettelu->addWidget(l);
+    asettelu->addWidget(napit);
+    esikatselu__ = true;
+    connect(l, &QListWidget::currentItemChanged, &d, [this](QListWidgetItem *it) {
+        if (it)
+            naytaTeema(it->data(Qt::UserRole).toString());
+    });
+    teemaValitsin_ = &d;
+    l->setFocus();
+    const bool ok = d.exec() == QDialog::Accepted && l->currentItem();
+    teemaValitsin_ = nullptr;
+    esikatselu__ = false;
+    if (ok)
+        asetaTeema(l->currentItem()->data(Qt::UserRole).toString());
+    else
+        naytaTeema(alkuperainen);
+}
+
+void Paaikkuna::changeEvent(QEvent *e)
+{
+    QMainWindow::changeEvent(e);
+    // System-teema: Windowsin vaalea/tumma tila vaihtui kesken käytön.
+    if (e->type() == QEvent::ThemeChange && teema_ == QLatin1String("system") && !esikatselu__)
+        QTimer::singleShot(0, this, [this] { naytaTeema(QStringLiteral("system")); });
 }
 
 void Paaikkuna::naytaPaletti()

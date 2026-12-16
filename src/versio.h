@@ -1,2 +1,2 @@
 #pragma once
-#define ULLAKKO_VERSIO "0.2.0"
+#define ULLAKKO_VERSIO "0.3.0"

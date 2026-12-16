@@ -1,6 +1,11 @@
 // Pääikkunan testit: oikein-merkintä, käsittelytila, säilyvyys.
 #include "paaikkuna.h"
 #include "rivi.h"
+#include <QTimer>
+#include <QSettings>
+#include <QListWidget>
+#include <QDialog>
+#include "teemat.h"
 
 #include <QApplication>
 
@@ -82,17 +87,62 @@ private slots:
 
     void tummaTeemaLuettava()
     {
-        // Tumma paletti (Windowsin tumma tila): tekstin on oltava vaalea, muuten se katoaa.
-        const QPalette alkup = QApplication::palette();
-        QPalette tumma = alkup;
-        tumma.setColor(QPalette::Base, QColor(0x20, 0x20, 0x20));
-        tumma.setColor(QPalette::Window, QColor(0x2b, 0x2b, 0x2b));
-        QApplication::setPalette(tumma);
+        // Tumma teema (Windowsin tumma tila): tekstin on oltava vaalea, muuten se katoaa.
+        teemat::kayta(QStringLiteral("dark"));
         QVERIFY(varit().teksti.lightness() > 160);
         QVERIFY(varit().himmea.lightness() > 110);
         QVERIFY(varit().valinta.lightness() < 100);
-        QApplication::setPalette(alkup);
+        teemat::kayta(QStringLiteral("light"));
         QVERIFY(varit().teksti.lightness() < 80);
+    }
+
+    void teematLuettaviaUllakossa()
+    {
+        // Ullakon roolit jokaisessa teemassa (WCAG: teksti 4.5:1, merkit ja arvaukset 3:1).
+        for (const teemat::Teema &t : teemat::kaikki()) {
+            const Varit v = varitTeemasta(t);
+            const auto tarkista = [&](const QColor &a, const QColor &b, double min, const char *mika) {
+                const double k = teemat::kontrasti(a, b);
+                QVERIFY2(k >= min, qPrintable(QStringLiteral("%1 %2: %3").arg(t.id, QLatin1String(mika)).arg(k, 0, 'f', 2)));
+            };
+            tarkista(v.teksti, t.pohja, 4.5, "text");
+            tarkista(v.teksti, v.valinta, 4.5, "text/selection");
+            tarkista(v.himmea, t.pohja, 4.0, "secondary");
+            tarkista(v.himmea, v.valinta, 3.0, "secondary/selection");
+            tarkista(v.kohdistus, t.pohja, 3.0, "focus");
+            for (const QColor &c : {v.varma, v.todennakoinen, v.arvaus, v.korjattu})
+                tarkista(c, t.pohja, 3.0, "guess");
+            tarkista(v.tuntematon, t.pohja, 2.0, "unknown");
+        }
+        teemat::kayta(QStringLiteral("light"));
+    }
+
+    void teemavalitsinNappaimistolla()
+    {
+        Paaikkuna w;
+        w.asetaTeema(QStringLiteral("light"));
+        QTimer::singleShot(0, &w, [&w] {
+            auto *l = w.teemaValitsin()->findChild<QListWidget *>();
+            QTest::keyClick(l, Qt::Key_Down);  // Light -> Dark (esikatselu)
+            QVERIFY(QApplication::palette().color(QPalette::Base).lightness() < 60);
+            QTest::keyClick(l, Qt::Key_Escape);
+        });
+        w.valitseTeema();
+        QCOMPARE(w.teema(), QStringLiteral("light"));
+        QVERIFY(QApplication::palette().color(QPalette::Base).lightness() > 200);
+        QTimer::singleShot(0, &w, [&w] {
+            auto *l = w.teemaValitsin()->findChild<QListWidget *>();
+            for (int i = 0; i < l->count(); ++i)
+                if (l->item(i)->data(Qt::UserRole).toString() == QLatin1String("amber"))
+                    l->setCurrentRow(i);
+            QTest::keyClick(l, Qt::Key_Return);
+        });
+        w.valitseTeema();
+        QCOMPARE(w.teema(), QStringLiteral("amber"));
+        QCOMPARE(QSettings().value(QStringLiteral("theme")).toString(), QStringLiteral("amber"));
+        Paaikkuna w2;
+        QCOMPARE(w2.teema(), QStringLiteral("amber"));
+        w2.asetaTeema(QStringLiteral("light"));
     }
 };
 

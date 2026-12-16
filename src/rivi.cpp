@@ -1,30 +1,55 @@
 #include "rivi.h"
 #include "malli.h"
+#include "teemat.h"
 
 #include <QApplication>
 #include <QLocale>
 #include <QPainter>
 
+// Roolit teemamoottorista (teemat.h, yhteinen Kotiruudun kanssa). Ullakon omat roolit:
+// varma = Onnistui, todennäköinen = Linkki, arvaus = Käynnissä, korjattu = Virheen ja Linkin
+// välinen violetti (yksiväriteemoissa kirkas). Testi: teematLuettaviaUllakossa.
+static QColor sekoita(const QColor &a, const QColor &b, double t)
+{
+    return QColor::fromRgbF(float(a.redF() + (b.redF() - a.redF()) * t), float(a.greenF() + (b.greenF() - a.greenF()) * t),
+                            float(a.blueF() + (b.blueF() - a.blueF()) * t));
+}
+
+Varit varitTeemasta(const teemat::Teema &t)
+{
+    using teemat::Rooli;
+    Varit v;
+    v.teksti = t.teksti;
+    // Toissijainen teksti ja valinnan tausta mukautuvat: himmennetään vain niin paljon kuin
+    // kontrasti sallii (esim. Solarizedissa teksti on jo valmiiksi pehmeä).
+    double h = 0.3;
+    while (h > 0.0 && teemat::kontrasti(sekoita(t.teksti, t.pohja, h), t.pohja) < 4.5)
+        h -= 0.02;
+    v.himmea = sekoita(t.teksti, t.pohja, qMax(0.0, h));
+    double s = t.tumma ? 0.35 : 0.2;
+    while (s > 0.06 && (teemat::kontrasti(t.teksti, sekoita(t.pohja, t.korostus, s)) < 4.5
+                        || teemat::kontrasti(v.himmea, sekoita(t.pohja, t.korostus, s)) < 3.0))
+        s -= 0.02;
+    v.valinta = sekoita(t.pohja, t.korostus, s);
+    v.kohdistus = teemat::kontrasti(t.korostus, t.pohja) >= 3.0 ? t.korostus : t.kirkas;
+    v.varma = teemat::rooliVari(t, Rooli::Onnistui);
+    v.todennakoinen = teemat::rooliVari(t, Rooli::Linkki);
+    v.arvaus = teemat::rooliVari(t, Rooli::Kaynnissa);
+    v.tuntematon = t.himmea;
+    v.korjattu = t.roolit.isEmpty() ? t.kirkas : sekoita(teemat::rooliVari(t, Rooli::Virhe), teemat::rooliVari(t, Rooli::Linkki), 0.5);
+    return v;
+}
+
 const Varit &varit()
 {
-    // Vaalea sarja oletuksena; tumma, kun Windowsin tumma tila antaa tumman paletin
-    // (Qt 6.5+: Fusionin standardPalette seuraa järjestelmän väriteemaa). Ilman tätä
-    // tummat tekstivärit katosivat tummaa taustaa vasten (bugi 16.12.2026).
-    static const Varit vaalea;
-    static const Varit tumma = [] {
-        Varit v;
-        v.teksti = QColor(0xe6, 0xed, 0xf3);
-        v.himmea = QColor(0x9d, 0xa7, 0xb3);
-        v.valinta = QColor(0x1f, 0x3a, 0x5f);
-        v.kohdistus = QColor(0x58, 0xa6, 0xff);
-        v.varma = QColor(0x3f, 0xb9, 0x50);
-        v.todennakoinen = QColor(0x58, 0xa6, 0xff);
-        v.arvaus = QColor(0xd2, 0x99, 0x22);
-        v.tuntematon = QColor(0x8b, 0x94, 0x9e);
-        v.korjattu = QColor(0xbc, 0x8c, 0xff);
-        return v;
-    }();
-    return QApplication::palette().color(QPalette::Base).lightness() < 128 ? tumma : vaalea;
+    static Varit v;
+    static QString id;
+    const teemat::Teema &t = teemat::nykyinen();
+    if (t.id != id) {
+        v = varitTeemasta(t);
+        id = t.id;
+    }
+    return v;
 }
 
 QColor varmuudenVari(Varmuus v)

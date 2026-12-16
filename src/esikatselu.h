@@ -12,6 +12,7 @@ class Esikatselu : public QScrollArea {
 public:
     explicit Esikatselu(QWidget *parent = nullptr);
     void nayta(const Havainto *h);   // nullptr = tyhjä
+    void paivitaVarit();             // teema vaihtui
 
 private:
     QLabel *nimi_, *arvaus_, *perustelut_, *tiedot_, *kuva_, *teksti_;

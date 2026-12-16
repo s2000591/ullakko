@@ -1,5 +1,17 @@
 # Versiohistoria
 
+## v0.3.0 (16.12.2026): teemat
+
+- Kehittäjä: "tee teemat ullakkoon". Teemamoottori on yhteinen Kotiruudun kanssa (src/teemat.*):
+  Light, Dark, Paper, Solarized Light, Solarized Dark, Nord, C64, Amber (VT220), Green phosphor
+  ja System (oletus, seuraa Windowsia).
+- **Ctrl+T** kiertää Light / Dark / System, **Ctrl+Shift+T** avaa teemavalitsimen (nuolet
+  esikatselevat, Enter pitää, Esc palauttaa). View-valikossa ja komentopaletissa (Ctrl+K).
+- Listan rivien, arvausten, kohdistuksen ja tiedot-paneelin värit tulevat teemasta.
+  Toissijainen teksti ja valinnan tausta mukautuvat, jotta kontrasti riittää (Solarized).
+- Testit: teematLuettaviaUllakossa (kontrastit joka teemassa), teemavalitsinNappaimistolla.
+  Kuvaustyökalu kuvaa: teema ympäristömuuttujasta KUVAA_TEEMA.
+
 ## Korjaus (16.12.2026, ilta): tumma teema
 
 - **Tekstit näkyvät tummalla teemalla:** listan rivit, tiedot ja esikatselu -paneelin otsikot ja

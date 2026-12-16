@@ -1,4 +1,5 @@
 // Kehitystyökalu: pääikkuna kuvaksi.  kuvaa <kohde.png> <kansio> [valittava rivi] [kortti]
+// Teema: ympäristömuuttuja KUVAA_TEEMA (esim. nord, amber).
 #include "paaikkuna.h"
 
 #include <QApplication>
@@ -14,8 +15,9 @@ int main(int argc, char *argv[])
     QStandardPaths::setTestModeEnabled(true);
     QApplication::setOrganizationName(QStringLiteral("Ullakko-kuvaus"));
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
-    QApplication::setPalette(QApplication::style()->standardPalette());
     Paaikkuna w;
+    if (qEnvironmentVariableIsSet("KUVAA_TEEMA"))   // teema kuvaan, esim. KUVAA_TEEMA=nord
+        w.asetaTeema(qEnvironmentVariable("KUVAA_TEEMA"));
     w.resize(1280, 780);
     w.show();
     w.kayLapi(QString::fromLocal8Bit(argv[2]));

@@ -9,6 +9,7 @@
 
 class Esikatselu;
 class Havaintomalli;
+class QDialog;
 class QLabel;
 class QLineEdit;
 class QListView;
@@ -49,6 +50,18 @@ private:
     void paivitaKortti();
     void muokkaaSaantoja();      // Ctrl+E
     void naytaTilasto();         // Ctrl+I
+public:
+    void asetaTeema(const QString &id);  // käyttää ja tallentaa (QSettings "theme")
+    void valitseTeema();                 // Ctrl+Shift+T: teemavalitsin (esikatselu nuolilla)
+    QDialog *teemaValitsin() const { return teemaValitsin_; }  // testejä varten
+    QString teema() const { return teema_; }
+protected:
+    void changeEvent(QEvent *e) override;
+private:
+    void naytaTeema(const QString &id);  // käyttää ja värittää uudelleen, ei tallenna
+    QString teema_;
+    bool esikatselu__ = false;
+    QDialog *teemaValitsin_ = nullptr;
 
     QString kansio_;
     Havaintomalli *malli_;

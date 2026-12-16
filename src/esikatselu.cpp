@@ -28,6 +28,7 @@ QLabel *otsikko(QWidget *p, const QString &t)
     f.setWeight(QFont::DemiBold);
     f.setPointSizeF(f.pointSizeF() * 0.9);
     l->setFont(f);
+    l->setProperty("himmeaOtsikko", true);  // väri: Esikatselu::paivitaVarit (teeman mukaan)
     QPalette pa = l->palette();
     pa.setColor(QPalette::WindowText, varit().himmea);
     l->setPalette(pa);
@@ -154,4 +155,14 @@ void Esikatselu::nayta(const Havainto *h)
         teksti_->setText(h->sisaltoKatkelma);
         teksti_->show();
     }
+}
+
+void Esikatselu::paivitaVarit()
+{
+    for (QLabel *l : findChildren<QLabel *>())
+        if (l->property("himmeaOtsikko").toBool()) {
+            QPalette pa = l->palette();
+            pa.setColor(QPalette::WindowText, varit().himmea);
+            l->setPalette(pa);
+        }
 }

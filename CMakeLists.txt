@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Ullakko VERSION 0.2.0 LANGUAGES CXX)
+project(Ullakko VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,6 +21,7 @@ endif()
 add_library(ullakko_ikkuna STATIC
     src/malli.cpp src/malli.h
     src/rivi.cpp src/rivi.h
+    src/teemat.cpp src/teemat.h
     src/esikatselu.cpp src/esikatselu.h
     src/paletti.cpp src/paletti.h
     src/paaikkuna.cpp src/paaikkuna.h src/versio.h

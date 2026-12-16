@@ -13,9 +13,8 @@ int main(int argc, char *argv[])
     QApplication::setOrganizationName(QStringLiteral("Attic Workshop"));
     QApplication::setApplicationName(QStringLiteral("Ullakko"));
     QApplication::setApplicationVersion(QStringLiteral(ULLAKKO_VERSIO));
-    // Yksi selkeä vaalea ulkoasu, kunnes teemat tulevat (docs/suunnitelma.md).
+    // Fusion kaikkialla; paletti tulee teemamoottorista (Paaikkuna lukee asetuksen "theme").
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
-    QApplication::setPalette(QApplication::style()->standardPalette());
 
     Paaikkuna w;
     w.show();

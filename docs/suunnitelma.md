@@ -203,9 +203,14 @@ molemmilla kielillä.
 
 ## Ulkoasu ja teemat (kehittäjä 16.12.2026)
 
-Teemat tulevat myös Ullakkoon (Vihkon/Pumin tapaan), **mutta ei aluksi**. Ensimmäinen versio
-käyttää yhtä selkeää ulkoasua; teemat muutosjonossa ([tiekartta.md](tiekartta.md)).
-Rakennetaan värit alusta asti roolien kautta, jotta teemat on helppo lisätä myöhemmin.
+**Teemat v0.3.0** (kehittäjä 16.12.2026: "tee teemat ullakkoon"). Teemamoottori `src/teemat.*` on
+**yhteinen Kotiruudun kanssa** (sama tiedosto molemmissa, sama teemaluettelo; muutos molempiin).
+Ullakon omat roolit (`Varit`, rivi.cpp) lasketaan teeman rooleista: varma = Onnistui,
+todennäköinen = Linkki, arvaus = Käynnissä, korjattu = Virheen ja Linkin välinen violetti.
+Toissijainen teksti ja valinnan tausta mukautuvat kontrastiin. Testi teematLuettaviaUllakossa
+tarkistaa jokaisen teeman. Oletus System (seuraa Windowsia), asetus tallentuu ("theme").
+Ctrl+T kiertää Light / Dark / System, Ctrl+Shift+T avaa valitsimen; molemmat View-valikossa ja
+komentopaletissa. Uusia värejä ei kovakoodata.
 
 ## Avoimet kysymykset
 
