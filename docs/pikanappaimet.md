@@ -22,6 +22,10 @@ ohjelmasta toiseen ei tarvitse opetella uutta.
 | Space | Tiedot ja esikatselu -paneeli näkyviin / piiloon |
 | Ctrl+Enter | Avaa tiedosto oletusohjelmassa |
 | Ctrl+Shift+Enter | Näytä tiedosto Resurssienhallinnassa |
+| Enter | Right guess: arvaus oikein (listassa ja kortissa), valinta siirtyy seuraavaan (v0.2.0) |
+| R | Review: käsittelytila, yksi tiedosto kerrallaan (v0.2.0); kortissa ← → / ↑ ↓ edellinen / seuraava, PgUp PgDn Home End vierittää, Esc tai R takaisin |
+| Ctrl+I | Tilasto: osumatarkkuus arvauksittain (v0.2.0) |
+| Ctrl+E | Omat sanat ja sivustot (rules.json) (v0.2.0) |
 | W | Wrong guess: valitse oikea arvaus listasta (hiontavaihe). Huom. W ei toimi listan kirjoittamalla hyppäämisessä |
 | 1–9 | Ryhmän valinta vasemmasta palkista (kun kohdistus siellä); Enter siirtyy listaan |
 | Ctrl+O | Valitse läpikäytävä kansio |
@@ -34,7 +38,7 @@ ohjelmasta toiseen ei tarvitse opetella uutta.
 
 | Näppäin | Toiminto |
 |---|---|
-| Enter | Hyväksy ehdotus; valinta siirtyy seuraavaan käsittelemättömään |
+| Enter | Hyväksy ehdotus; valinta siirtyy seuraavaan käsittelemättömään (sama merkitys kuin hionnan "oikein") |
 | Del | Poista (roskakoriin) |
 | A, sitten 1–9 | Archive: numero valitsee kohdekansion (ehdotetut ja viimeksi käytetyt) |
 | M | Siirrä… (kansion valinta, kuten Lipastossa) |
@@ -45,7 +49,6 @@ ohjelmasta toiseen ei tarvitse opetella uutta.
 | Ctrl+Z / Ctrl+Y | Kumoa / tee uudelleen |
 | Ctrl+L | Loki (tehdyt toiminnot, peruminen) |
 | H | Hide handled: käsitellyt piiloon / näkyviin (myös asetus) |
-| R | Review: käsittelytila valitulle ryhmälle (yksi tiedosto kerrallaan) |
 
 Huom. W varataan jo ensimmäisessä versiossa arvauksen korjaamiseen; päätösnäppäimet on valittu
 niin, ettei niissä ole ristiriitaa (K, L, A, M eivät ole käytössä versiossa 1).

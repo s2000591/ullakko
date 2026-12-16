@@ -1,6 +1,7 @@
 #include "tunnistus.h"
 
 #include <QDir>
+#include <QtGui/private/qzipwriter_p.h>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -171,6 +172,51 @@ private slots:
         paataArvaus(t);
         QCOMPARE(t.arvaus, Arvaus::Unknown);
         QCOMPARE(t.varmuus, Varmuus::Unknown);
+    }
+
+    void saannot()
+    {
+        QTemporaryDir d;
+        const QString p = d.filePath(QStringLiteral("rules.json"));
+        kirjoita(p, R"({"words": {"Receipt": ["ostotodistus"]}, "sites": {"shop": ["omakauppa.fi"], "hobby": ["harrastus.fi"]}})");
+        Saannot s = oletusSaannot();
+        QString virhe;
+        QVERIFY(lataaSaannot(p, s, &virhe));
+        QVERIFY(onVihje(tekstinVihjeet(QStringLiteral("Tämä on ostotodistus"), s), Arvaus::Receipt));
+        QVERIFY(!onVihje(tekstinVihjeet(QStringLiteral("Tämä on ostotodistus")), Arvaus::Receipt));   // oletus ennallaan
+        QCOMPARE(lahteenRyhma(QStringLiteral("www.omakauppa.fi"), s), QStringLiteral("shop"));
+        QCOMPARE(lahteenRyhma(QStringLiteral("harrastus.fi"), s), QStringLiteral("hobby"));
+        QCOMPARE(lahteenRyhma(QStringLiteral("www.thomann.de"), s), QStringLiteral("shop"));   // sisäänrakennetut mukana
+
+        kirjoita(p, "{ rikki");
+        Saannot r = oletusSaannot();
+        QVERIFY(!lataaSaannot(p, r, &virhe));
+        QVERIFY(virhe.contains(QStringLiteral("rules.json")));
+        kirjoita(p, R"({"words": {"Kuitti": ["x"]}})");
+        QVERIFY(!lataaSaannot(p, r, &virhe));
+        QVERIFY(virhe.contains(QStringLiteral("Kuitti")));
+        QVERIFY(lataaSaannot(d.filePath(QStringLiteral("ei-ole.json")), r));   // puuttuva = ei omia sääntöjä
+
+        // Pohja on kelvollinen ja latautuu.
+        kirjoita(p, saantopohja());
+        QVERIFY(lataaSaannot(p, r, &virhe));
+    }
+
+    void word()
+    {
+        QTemporaryDir d;
+        const QString p = d.filePath(QStringLiteral("dokumentti.docx"));
+        {
+            QZipWriter z(p);
+            z.addFile(QStringLiteral("word/document.xml"),
+                      QByteArray("<w:document><w:body><w:p><w:r><w:t>LASKU</w:t></w:r></w:p>"
+                                 "<w:p><w:t>Er\xc3\xa4p\xc3\xa4iv\xc3\xa4 1.1.2027</w:t></w:p>"
+                                 "<w:p><w:t>Viitenumero 123 &amp; IBAN</w:t></w:p></w:body></w:document>"));
+        }
+        QVERIFY(toimistotiedostonTeksti(p).contains(QStringLiteral("Eräpäivä")));
+        const Havainto h = tunnista(QFileInfo(p), Konteksti());
+        QCOMPARE(h.arvaus, Arvaus::Invoice);
+        QVERIFY(h.sisaltoKatkelma.contains(QStringLiteral("& IBAN")));
     }
 
     void kokonainenKansio()

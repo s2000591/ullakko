@@ -25,7 +25,12 @@
 #include <QMenuBar>
 #include <QProcess>
 #include <QSettings>
+#include <QMessageBox>
+#include <QScrollBar>
 #include <QSplitter>
+#include <QStackedWidget>
+#include <QTableWidget>
+#include <QHeaderView>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QTimer>
@@ -34,12 +39,14 @@
 #include <QtConcurrent>
 
 namespace {
-QString korjausloki()
+QString datakansio()
 {
     const QString kansio = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(kansio);
-    return kansio + QStringLiteral("/corrections.jsonl");
+    return kansio;
 }
+QString korjausloki() { return datakansio() + QStringLiteral("/corrections.jsonl"); }
+QString saantotiedosto() { return datakansio() + QStringLiteral("/rules.json"); }
 } // namespace
 
 Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
@@ -77,12 +84,35 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
     lista_->setUniformItemSizes(true);
     lista_->setSelectionMode(QAbstractItemView::ExtendedSelection);
     lista_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
-    auto *keski = new QWidget;
-    auto *kl = new QVBoxLayout(keski);
+    auto *listaSivu = new QWidget;
+    auto *kl = new QVBoxLayout(listaSivu);
     kl->setContentsMargins(0, 0, 0, 0);
     kl->setSpacing(0);
     kl->addWidget(haku_);
     kl->addWidget(lista_);
+    lista_->installEventFilter(this);   // Enter = arvaus oikein
+
+    // Käsittelytila: yksi tiedosto kerrallaan isona korttina.
+    korttiSivu_ = new QWidget;
+    korttiSivu_->setFocusPolicy(Qt::StrongFocus);
+    korttiSivu_->installEventFilter(this);
+    auto *ksl = new QVBoxLayout(korttiSivu_);
+    ksl->setContentsMargins(0, 0, 0, 0);
+    korttiOtsikko_ = new QLabel;
+    korttiOtsikko_->setContentsMargins(14, 8, 14, 4);
+    kortti_ = new Esikatselu;
+    kortti_->setFocusPolicy(Qt::NoFocus);
+    auto *korttiOhje = new QLabel(QStringLiteral("<b>Enter</b> right · <b>W</b> wrong · <b>← →</b> previous / next · "
+                                           "<b>PgUp PgDn</b> scroll · <b>Esc</b> or <b>R</b> back to list"));
+    korttiOhje->setContentsMargins(14, 6, 14, 8);
+    ksl->addWidget(korttiOtsikko_);
+    ksl->addWidget(kortti_, 1);
+    ksl->addWidget(korttiOhje);
+
+    keski_ = new QStackedWidget;
+    keski_->addWidget(listaSivu);
+    keski_->addWidget(korttiSivu_);
+    auto *keski = keski_;
 
     // Oikea: tiedot ja esikatselu.
     esikatselu_ = new Esikatselu;
@@ -131,15 +161,26 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
     tiedosto->addAction(QStringLiteral("&Quit"), QKeySequence::Quit, this, &QWidget::close);
 
     QMenu *arvaus = menuBar()->addMenu(QStringLiteral("&Guess"));
+    QAction *oikein = arvaus->addAction(QStringLiteral("&Right guess\tEnter"), this, &Paaikkuna::merkitseOikein);
+    Q_UNUSED(oikein)   // Enter käsitellään listassa ja kortissa (ei ikkunan pikanäppäin: Enter toimii dialogeissa)
     arvaus->addAction(QStringLiteral("&Wrong guess…"), QKeySequence(Qt::Key_W), this, &Paaikkuna::vaaraArvaus);
+    arvaus->addAction(QStringLiteral("Re&view one by one"), QKeySequence(Qt::Key_R), this, &Paaikkuna::vaihdaKorttitila);
+    arvaus->addSeparator();
     arvaus->addAction(QStringLiteral("&Filter"), QKeySequence::Find, this, &Paaikkuna::naytaSuodatus);
+    arvaus->addAction(QStringLiteral("&Statistics…"), QKeySequence(QStringLiteral("Ctrl+I")), this, &Paaikkuna::naytaTilasto);
+    arvaus->addSeparator();
+    arvaus->addAction(QStringLiteral("&Edit words and sites…"), QKeySequence(QStringLiteral("Ctrl+E")), this,
+                      &Paaikkuna::muokkaaSaantoja);
 
     QMenu *nakyma = menuBar()->addMenu(QStringLiteral("&View"));
     QAction *paneeli = nakyma->addAction(QStringLiteral("&Details panel"));
     paneeli->setShortcut(QKeySequence(Qt::Key_Space));
     paneeli->setCheckable(true);
     paneeli->setChecked(true);
-    connect(paneeli, &QAction::toggled, esikatselu_, &QWidget::setVisible);
+    connect(paneeli, &QAction::toggled, this, [this](bool nakyy) {
+        paneeliNakyvissa_ = nakyy;
+        esikatselu_->setVisible(nakyy && keski_->currentIndex() == 0);
+    });
     nakyma->addAction(QStringLiteral("&Command palette…"), QKeySequence(QStringLiteral("Ctrl+K")), this, &Paaikkuna::naytaPaletti);
 
     QMenu *ohje = menuBar()->addMenu(QStringLiteral("&Help"));
@@ -159,6 +200,9 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
         if (korjaukset_.contains(h.polku)) {
             h.korjattu = korjaukset_.value(h.polku) != h.arvaus;
             h.korjaus = korjaukset_.value(h.polku);
+            h.vahvistettu = !h.korjattu;
+        } else if (vahvistukset_.value(h.polku, -1) == int(h.arvaus)) {
+            h.vahvistettu = true;   // aiempi "oikein" koskee vain samaa arvausta
         }
         malli_->lisaa(h);
         if (!lista_->currentIndex().isValid()) {
@@ -224,7 +268,11 @@ void Paaikkuna::kayLapi(const QString &kansio)
 
     const QFileInfoList sisalto = QDir(kansio).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::System);
     odotettu_ = int(sisalto.size());
-    const Konteksti k = rakennaKonteksti(sisalto);
+    Konteksti k = rakennaKonteksti(sisalto);
+    QString virhe;
+    if (!lataaSaannot(saantotiedosto(), k.saannot, &virhe))
+        QMessageBox::warning(this, QStringLiteral("Ullakko"),
+                             QStringLiteral("Your words and sites were not used:\n%1\n\nFix the file (Ctrl+E) and press F5.").arg(virhe));
     vahti_.setFuture(QtConcurrent::mapped(sisalto, [k](const QFileInfo &f) { return tunnista(f, k); }));
     paivitaRyhmat();
     paivitaYhteenveto();
@@ -298,10 +346,23 @@ void Paaikkuna::paivitaYhteenveto()
     }
     if (maarat.value(int(Arvaus::Unknown)))
         osat.append(QStringLiteral("%1 unknown").arg(maarat.value(int(Arvaus::Unknown))));
-    yhteenveto_->setText(QStringLiteral("<b>%1 items · %2</b> — %3")
+    int oikein = 0, vaarin = 0;
+    for (const Havainto &h : kaikki) {
+        oikein += h.vahvistettu && !h.korjattu;
+        vaarin += h.korjattu;
+    }
+    QString tarkistus;
+    if (oikein + vaarin > 0)
+        tarkistus = QStringLiteral("<br><span style='color:%1'>Checked %2 of %3 · %4 % right · %5 wrong (Ctrl+I)</span>")
+                        .arg(varit().himmea.name())
+                        .arg(oikein + vaarin)
+                        .arg(kaikki.size())
+                        .arg(qRound(100.0 * oikein / (oikein + vaarin)))
+                        .arg(vaarin);
+    yhteenveto_->setText(QStringLiteral("<b>%1 items · %2</b> — %3%4")
                              .arg(kaikki.size())
                              .arg(QLocale(QLocale::English).formattedDataSize(koko, 1, QLocale::DataSizeTraditionalFormat),
-                                  osat.join(QStringLiteral(" · ")).toHtmlEscaped()));
+                                  osat.join(QStringLiteral(" · ")).toHtmlEscaped(), tarkistus));
 }
 
 const Havainto *Paaikkuna::valittu(int *rivi) const
@@ -318,7 +379,10 @@ void Paaikkuna::valintaMuuttui()
 {
     if (!asetetaan_)
         automaattinen_ = false;
-    esikatselu_->nayta(valittu());
+    if (keski_->currentIndex() == 1)
+        paivitaKortti();
+    else
+        esikatselu_->nayta(valittu());
 }
 
 // --- Toiminnot -----------------------------------------------------------------------------------
@@ -381,24 +445,35 @@ void Paaikkuna::vaaraArvaus()
     // Seuraava tiedosto talteen ennen korjausta (rivi voi siirtyä toiseen ryhmään).
     const QModelIndex seuraava = suodatin_->index(lista_->currentIndex().row() + 1, 0);
     const QModelIndex seuraavaLahde = suodatin_->mapToSource(seuraava);
-    kirjaaKorjaus(*h, oikea);
+    const QString nimi = h->nimi;
+    kirjaaArvio(*h, oikea);
     malli_->korjaa(rivi, oikea);
     if (seuraavaLahde.isValid())
         lista_->setCurrentIndex(suodatin_->mapFromSource(seuraavaLahde));
+    else if (keski_->currentIndex() == 1)
+        paivitaKortti();
     statusBar()->showMessage(QStringLiteral("Saved: %1 is %2. Thanks, this helps improve the guesses.")
-                                 .arg(h->nimi, arvauksenNimi(oikea).toLower()),
+                                 .arg(nimi, arvauksenNimi(oikea).toLower()),
                              6000);
 }
 
-void Paaikkuna::kirjaaKorjaus(const Havainto &h, Arvaus oikea)
+void Paaikkuna::kirjaaArvio(const Havainto &h, Arvaus oikea)
 {
-    // Väärät arvaukset talteen hiontaa varten (docs/tunnistus.md, Hiontavaihe). Vain paikallisesti.
-    korjaukset_.insert(h.polku, oikea);
+    // Arviot talteen hiontaa varten (docs/tunnistus.md, Hiontavaihe). Vain paikallisesti.
+    const bool oikein = oikea == h.arvaus;
+    if (oikein) {
+        korjaukset_.remove(h.polku);
+        vahvistukset_.insert(h.polku, int(h.arvaus));
+    } else {
+        vahvistukset_.remove(h.polku);
+        korjaukset_.insert(h.polku, oikea);
+    }
     QFile f(korjausloki());
     if (!f.open(QIODevice::Append | QIODevice::Text))
         return;
     QJsonObject o{
         {QStringLiteral("time"), QDateTime::currentDateTime().toString(Qt::ISODate)},
+        {QStringLiteral("verdict"), oikein ? QStringLiteral("right") : QStringLiteral("wrong")},
         {QStringLiteral("path"), h.polku},
         {QStringLiteral("name"), h.nimi},
         {QStringLiteral("site"), h.lahde},
@@ -420,9 +495,162 @@ void Paaikkuna::lataaKorjaukset()
         return;
     while (!f.atEnd()) {
         const QJsonObject o = QJsonDocument::fromJson(f.readLine()).object();
-        if (o.contains(QStringLiteral("path")))
-            korjaukset_.insert(o.value(QStringLiteral("path")).toString(), Arvaus(o.value(QStringLiteral("correctId")).toInt()));
+        const QString polku = o.value(QStringLiteral("path")).toString();
+        if (polku.isEmpty())
+            continue;
+        // Uusin arvio voittaa.
+        if (o.value(QStringLiteral("verdict")).toString() == u"right") {
+            korjaukset_.remove(polku);
+            vahvistukset_.insert(polku, o.value(QStringLiteral("guessId")).toInt());
+        } else {
+            vahvistukset_.remove(polku);
+            korjaukset_.insert(polku, Arvaus(o.value(QStringLiteral("correctId")).toInt()));
+        }
     }
+}
+
+void Paaikkuna::merkitseOikein()
+{
+    int rivi = -1;
+    const Havainto *h = valittu(&rivi);
+    if (!h)
+        return;
+    if (!h->korjattu && !h->vahvistettu) {
+        kirjaaArvio(*h, h->arvaus);
+        malli_->vahvista(rivi);
+    }
+    siirry(1);
+}
+
+void Paaikkuna::siirry(int askel)
+{
+    const int r = lista_->currentIndex().row() + askel;
+    if (r < 0 || r >= suodatin_->rowCount()) {
+        statusBar()->showMessage(askel > 0 ? QStringLiteral("End of the list.") : QStringLiteral("Start of the list."), 3000);
+        if (keski_->currentIndex() == 1)
+            paivitaKortti();
+        return;
+    }
+    lista_->setCurrentIndex(suodatin_->index(r, 0));
+}
+
+void Paaikkuna::vaihdaKorttitila()
+{
+    const bool korttiin = keski_->currentIndex() == 0;
+    if (korttiin && suodatin_->rowCount() == 0)
+        return;
+    keski_->setCurrentIndex(korttiin ? 1 : 0);
+    esikatselu_->setVisible(!korttiin && paneeliNakyvissa_);
+    if (korttiin) {
+        if (!lista_->currentIndex().isValid())
+            lista_->setCurrentIndex(suodatin_->index(0, 0));
+        paivitaKortti();
+        korttiSivu_->setFocus();
+    } else {
+        esikatselu_->nayta(valittu());
+        lista_->setFocus();
+        lista_->scrollTo(lista_->currentIndex());
+    }
+}
+
+void Paaikkuna::paivitaKortti()
+{
+    kortti_->nayta(valittu());
+    QString ryhma = ryhmat_->currentItem() ? ryhmat_->currentItem()->text() : QString();
+    ryhma = ryhma.section(u'(', 0, 0).trimmed();
+    if (!ryhma.isEmpty() && ryhma.at(0).isDigit())
+        ryhma = ryhma.mid(1).trimmed();
+    int tarkistettu = 0;
+    for (int r = 0; r < suodatin_->rowCount(); ++r)
+        if (malli_->havainto(suodatin_->mapToSource(suodatin_->index(r, 0)).row()).tarkistettu())
+            ++tarkistettu;
+    korttiOtsikko_->setText(QStringLiteral("<b>%1 / %2</b> in %3 · %4 checked")
+                                .arg(lista_->currentIndex().row() + 1)
+                                .arg(suodatin_->rowCount())
+                                .arg(ryhma.toHtmlEscaped())
+                                .arg(tarkistettu));
+}
+
+void Paaikkuna::muokkaaSaantoja()
+{
+    const QString p = saantotiedosto();
+    if (!QFile::exists(p)) {
+        QFile f(p);
+        if (f.open(QIODevice::WriteOnly))
+            f.write(saantopohja());
+    }
+    bool ok = QDesktopServices::openUrl(QUrl::fromLocalFile(p));
+#ifdef Q_OS_WIN
+    if (!ok)
+        ok = QProcess::startDetached(QStringLiteral("notepad.exe"), {QDir::toNativeSeparators(p)});
+#endif
+    statusBar()->showMessage(ok ? QStringLiteral("Add your words and sites, save the file and press F5 to look again.")
+                                : QStringLiteral("Could not open %1").arg(QDir::toNativeSeparators(p)),
+                             10000);
+}
+
+void Paaikkuna::naytaTilasto()
+{
+    // Ullakon arvauksen mukaan: montako tarkistettu, oikein, väärin.
+    struct Rivi {
+        int maara = 0, oikein = 0, vaarin = 0;
+    };
+    QHash<int, Rivi> rivit;
+    Rivi yht;
+    for (const Havainto &h : malli_->kaikki()) {
+        Rivi &r = rivit[int(h.arvaus)];
+        ++r.maara;
+        ++yht.maara;
+        if (h.korjattu) {
+            ++r.vaarin;
+            ++yht.vaarin;
+        } else if (h.vahvistettu) {
+            ++r.oikein;
+            ++yht.oikein;
+        }
+    }
+    QDialog d(this);
+    d.setWindowTitle(QStringLiteral("How well does Ullakko guess?"));
+    auto *l = new QVBoxLayout(&d);
+    auto *t = new QTableWidget(0, 6, &d);
+    t->setHorizontalHeaderLabels({QStringLiteral("Ullakko guessed"), QStringLiteral("Files"), QStringLiteral("Right"),
+                                  QStringLiteral("Wrong"), QStringLiteral("Not checked"), QStringLiteral("Right %")});
+    t->verticalHeader()->hide();
+    t->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    t->setSelectionBehavior(QAbstractItemView::SelectRows);
+    auto lisaa = [t](const QString &nimi, const Rivi &r, bool lihava) {
+        const int i = t->rowCount();
+        t->insertRow(i);
+        const int tarkistettu = r.oikein + r.vaarin;
+        const QStringList solut{nimi, QString::number(r.maara), QString::number(r.oikein), QString::number(r.vaarin),
+                                QString::number(r.maara - tarkistettu),
+                                tarkistettu ? QStringLiteral("%1 %").arg(qRound(100.0 * r.oikein / tarkistettu)) : QStringLiteral("–")};
+        for (int c = 0; c < solut.size(); ++c) {
+            auto *s = new QTableWidgetItem(solut[c]);
+            if (c > 0)
+                s->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+            if (lihava) {
+                QFont f = s->font();
+                f.setBold(true);
+                s->setFont(f);
+            }
+            t->setItem(i, c, s);
+        }
+    };
+    for (Arvaus a : kaikkiArvaukset())
+        if (rivit.contains(int(a)))
+            lisaa(arvauksenNimi(a), rivit.value(int(a)), false);
+    lisaa(QStringLiteral("All"), yht, true);
+    t->resizeColumnsToContents();
+    t->horizontalHeader()->setStretchLastSection(true);
+    l->addWidget(new QLabel(QStringLiteral("Right = you pressed Enter on the guess, wrong = you corrected it with W.")));
+    l->addWidget(t);
+    auto *napit = new QDialogButtonBox(QDialogButtonBox::Close);
+    connect(napit, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    l->addWidget(napit);
+    t->setFocus();
+    d.resize(620, 480);
+    d.exec();
 }
 
 void Paaikkuna::naytaPaletti()
@@ -473,6 +701,48 @@ bool Paaikkuna::eventFilter(QObject *o, QEvent *e)
     if (e->type() != QEvent::KeyPress)
         return QMainWindow::eventFilter(o, e);
     auto *k = static_cast<QKeyEvent *>(e);
+    const bool enter = (k->key() == Qt::Key_Return || k->key() == Qt::Key_Enter)
+                       && (k->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier;
+    if (o == lista_ && enter) {
+        merkitseOikein();
+        return true;
+    }
+    if (o == korttiSivu_) {
+        switch (k->key()) {
+        case Qt::Key_Return:
+        case Qt::Key_Enter:
+            if (enter) {
+                merkitseOikein();
+                return true;
+            }
+            break;
+        case Qt::Key_Right:
+        case Qt::Key_Down:
+            siirry(1);
+            return true;
+        case Qt::Key_Left:
+        case Qt::Key_Up:
+            siirry(-1);
+            return true;
+        case Qt::Key_PageDown:
+        case Qt::Key_PageUp:
+        case Qt::Key_Home:
+        case Qt::Key_End: {
+            QScrollBar *v = kortti_->verticalScrollBar();
+            const int askel = v->pageStep();
+            v->setValue(k->key() == Qt::Key_PageDown ? v->value() + askel
+                        : k->key() == Qt::Key_PageUp ? v->value() - askel
+                        : k->key() == Qt::Key_Home   ? v->minimum()
+                                                     : v->maximum());
+            return true;
+        }
+        case Qt::Key_Escape:
+            vaihdaKorttitila();
+            return true;
+        default:
+            break;
+        }
+    }
     if (o == ryhmat_ && k->modifiers() == Qt::NoModifier && k->key() >= Qt::Key_1 && k->key() <= Qt::Key_9) {
         const int r = k->key() - Qt::Key_1;
         if (r < ryhmat_->count())

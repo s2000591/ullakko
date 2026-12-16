@@ -9,7 +9,7 @@
 
 ## 1. Työn alla nyt
 
-- v0.1.0 (tunnistus) testattavana ja hiottavana oikeilla kansioilla ([historia.md](historia.md)).
+- v0.2.0 (hionnan työkalut) testattavana: Downloads läpi, Enter/W, korjaukset hiontaan ([historia.md](historia.md)).
 
 ## 2. Ensimmäinen versio: tunnistus ✅ v0.1.0 (16.12.2026), hionta jatkuu
 
@@ -21,8 +21,8 @@
 5. Hionta: "arvaus väärin" (V) ja väärien arvausten loki.
 6. Kaikki näppäimistöllä ([pikanappaimet.md](pikanappaimet.md), kohta 1).
 
-Hionnan jälkeen ennen päätöksiä: **käsittelytila** (R, yksi tiedosto kerrallaan) myös arvausten
-läpikäyntiin.
+✅ v0.2.0: käsittelytila (R), oikein-merkintä, tilasto, omat sanat ja sivustot, allekirjoitus,
+MSI, Word-teksti. Välimuisti jätettiin pois (Downloadsissa alle satoja tiedostoja).
 
 ## 3. Sen jälkeen: päätökset
 

@@ -53,10 +53,23 @@ mikä tiedosto on.
   (zipistä ilman purkamista): esim. VST-pluginit, fontit, ohjelmat.
 - **Kuvat:** mitat, EXIF (kamera vai kuvakaappaus vai verkosta).
 
-### 4. PDF:n teksti (Qt PDF)
+### 3b. Allekirjoitus ja MSI (v0.2.0)
 
-Otsikko- ja tekijämetatiedot sekä ensimmäisten sivujen teksti. Sanalistat suomeksi ja
-englanniksi; kasvatetaan, kun arvaus menee väärin.
+- Exen ja MSI:n digitaalinen allekirjoitus: allekirjoittajan nimi ("Digitally signed by
+  Focusrite Audio Engineering Ltd"). Luotettavuutta ei tarkisteta, vain nimi luetaan.
+- MSI-paketin yhteenvetotiedot: aihe (yleensä tuotteen nimi) ja tekijä; tuotenimellä haetaan
+  myös jo asennettu ohjelma.
+
+### 4. PDF:n ja Word-tiedostojen teksti (Qt PDF; .docx/.odt v0.2.0)
+
+PDF:stä otsikko- ja aihemetatiedot sekä kahden ensimmäisen sivun teksti; .docx- ja
+.odt-tiedostoista koko teksti (XML zip-paketin sisältä). Sanalistat suomeksi ja englanniksi;
+kasvatetaan, kun arvaus menee väärin.
+
+**Omat sanat ja sivustot** (v0.2.0): `rules.json` datakansiossa (Ctrl+E avaa, F5 ottaa
+käyttöön). Lisätään sisäänrakennettuihin; sanaryhmät Receipt, Invoice, Manual, Article,
+Official; sivustoryhmät shop, bank or authority, music software or samples, software, science,
+manuals tai oma uusi nimi.
 
 | Arvaus | Sanoja (esimerkkejä) |
 |---|---|
@@ -78,8 +91,9 @@ Sama sisältö (koko + tiiviste) eri nimellä: "sama kuin Ohje.pdf".
 ## Hiontavaihe (ensimmäinen versio)
 
 1. Ajetaan oikeisiin kansioihin (Downloads ensin).
-2. Kehittäjä käy listan läpi ja merkitsee väärät arvaukset (W, Wrong guess) sekä oikean arvauksen.
+2. Kehittäjä käy listan läpi (tai käsittelytilassa R kortti kerrallaan): Enter = oikein,
+   W = väärin ja oikea arvaus.
 3. Väärät arvaukset kirjataan tiedostoon (paikallisesti), josta niitä käydään läpi ja
    sääntöjä parannetaan.
 4. Mittari: kuinka suuri osa tiedostoista saa oikean arvauksen, ja kuinka monta jää
-   "tuntemattomaksi".
+   "tuntemattomaksi". Näkyy yhteenvedossa ja Ctrl+I-taulukossa (v0.2.0).

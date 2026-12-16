@@ -1,5 +1,23 @@
 # Versiohistoria
 
+## v0.2.0 (16.12.2026): hionnan työkalut
+
+- **Oikein-merkintä:** Enter = arvaus oikein (lista ja kortti), valinta siirtyy seuraavaan.
+  W = väärin (kuten ennen); jos W:ssä valitsee saman kuin arvaus, se lasketaan oikeaksi.
+  Arviot lokiin (`corrections.jsonl`, kenttä `verdict`), uusin voittaa, säilyvät uudessa
+  läpikäynnissä (oikein-merkintä vain, jos arvaus on yhä sama).
+- **Käsittelytila (R):** yksi tiedosto kerrallaan isona korttina esikatseluineen; Enter / W /
+  ← → / PgUp PgDn / Esc. Otsikossa "9 / 20 in Invoices · 4 checked".
+- **Tilasto:** yhteenvedon toisella rivillä "Checked 4 of 20 · 100 % right · 0 wrong";
+  Ctrl+I näyttää taulukon arvauksittain (tiedostoja, oikein, väärin, tarkistamatta, osuma-%).
+- **Omat sanat ja sivustot** (Ctrl+E): `rules.json` datakansiossa (luodaan pohjasta), lisätään
+  sisäänrakennettuihin; F5 ottaa käyttöön. Rikkinäisestä tiedostosta varoitus, silloin vain
+  sisäänrakennetut.
+- **Uudet vihjeet:** exen ja MSI:n **digitaalinen allekirjoitus** ("Digitally signed by …"),
+  **MSI-paketin tuotenimi** (myös jo asennetun tunnistukseen), **Word- ja ODT-tiedostojen teksti**
+  (samat sanalistat kuin PDF:ssä; kuitit ja laskut .docx-muodossa).
+- Testit: tunnistus 12, ikkuna 3 (Enter, käsittelytila, säilyvyys).
+
 ## v0.1.0 (16.12.2026): tunnistus
 
 Ensimmäinen versio: **vain katsoo, ei siirrä eikä poista mitään.**

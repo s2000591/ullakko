@@ -42,6 +42,8 @@ QString kuvaaArvaus(const Havainto &h)
 {
     if (h.korjattu)
         return QStringLiteral("%1 · corrected by you").arg(arvauksenNimi(h.korjaus));
+    if (h.vahvistettu)
+        return QStringLiteral("%1 · checked ✓").arg(arvauksenNimi(h.arvaus));
     return QStringLiteral("%1 · %2").arg(arvauksenNimi(h.arvaus), varmuudenNimi(h.varmuus));
 }
 

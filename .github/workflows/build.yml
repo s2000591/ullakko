@@ -27,7 +27,7 @@ jobs:
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --config Release --parallel --target Ullakko testit
+        run: cmake --build build --config Release --parallel --target Ullakko testit ikkunatestit
       - name: Test
         env:
           QT_QPA_PLATFORM: offscreen
@@ -37,7 +37,10 @@ jobs:
           build/Release/testit.exe -o testit.txt,txt
           $k = $LASTEXITCODE
           Get-Content testit.txt
-          exit $k
+          build/Release/ikkunatestit.exe -o ikkunatestit.txt,txt
+          $k2 = $LASTEXITCODE
+          Get-Content ikkunatestit.txt
+          if ($k -ne 0 -or $k2 -ne 0) { exit 1 }
       - name: Package
         shell: pwsh
         run: scripts/paketoi.ps1 -Exe build/Release/Ullakko.exe -Kohde dist

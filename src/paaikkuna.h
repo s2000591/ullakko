@@ -1,6 +1,7 @@
 #pragma once
 
 #include "havainto.h"
+#include "tunnistus.h"
 
 #include <QFutureWatcher>
 #include <QHash>
@@ -13,6 +14,7 @@ class QLineEdit;
 class QListView;
 class QListWidget;
 class QSplitter;
+class QStackedWidget;
 class Suodatin;
 
 class Paaikkuna : public QMainWindow {
@@ -40,7 +42,13 @@ private:
     void naytaNappaimet();       // F1, ?
     void naytaPaletti();         // Ctrl+K
     void lataaKorjaukset();
-    void kirjaaKorjaus(const Havainto &h, Arvaus oikea);
+    void kirjaaArvio(const Havainto &h, Arvaus oikea);   // oikea == arvaus → "right"
+    void merkitseOikein();       // Enter
+    void siirry(int askel);      // seuraava / edellinen listassa
+    void vaihdaKorttitila();     // R
+    void paivitaKortti();
+    void muokkaaSaantoja();      // Ctrl+E
+    void naytaTilasto();         // Ctrl+I
 
     QString kansio_;
     Havaintomalli *malli_;
@@ -56,4 +64,10 @@ private:
     bool automaattinen_ = true;   // valinta on ohjelman asettama (palautetaan alkuun läpikäynnin jälkeen)
     bool asetetaan_ = false;
     QHash<QString, Arvaus> korjaukset_;   // polku → käyttäjän oikea arvaus (lokista)
+    QHash<QString, int> vahvistukset_;    // polku → arvaus, jonka käyttäjä merkitsi oikeaksi
+    QStackedWidget *keski_;
+    QWidget *korttiSivu_;
+    Esikatselu *kortti_;
+    QLabel *korttiOtsikko_;
+    bool paneeliNakyvissa_ = true;
 };

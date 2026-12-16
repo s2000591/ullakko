@@ -44,6 +44,15 @@ void Havaintomalli::korjaa(int rivi, Arvaus oikea)
     Havainto &h = havainnot_[rivi];
     h.korjattu = oikea != h.arvaus;
     h.korjaus = oikea;
+    h.vahvistettu = !h.korjattu;
+    emit dataChanged(index(rivi), index(rivi));
+}
+
+void Havaintomalli::vahvista(int rivi)
+{
+    Havainto &h = havainnot_[rivi];
+    h.korjattu = false;
+    h.vahvistettu = true;
     emit dataChanged(index(rivi), index(rivi));
 }
 

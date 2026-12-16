@@ -19,7 +19,8 @@ public:
     void lisaa(const Havainto &h);
     const Havainto &havainto(int rivi) const { return havainnot_.at(rivi); }
     const QList<Havainto> &kaikki() const { return havainnot_; }
-    void korjaa(int rivi, Arvaus oikea);   // W: käyttäjän korjaus
+    void korjaa(int rivi, Arvaus oikea);   // W: käyttäjän korjaus (sama kuin arvaus = oikein)
+    void vahvista(int rivi);               // Enter: arvaus oikein
 
 private:
     QList<Havainto> havainnot_;

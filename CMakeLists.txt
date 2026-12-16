@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Ullakko VERSION 0.1.0 LANGUAGES CXX)
+project(Ullakko VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,9 +13,9 @@ add_library(ullakko_ydin STATIC
     src/tunnistus.cpp src/tunnistus.h
 )
 target_include_directories(ullakko_ydin PUBLIC src)
-target_link_libraries(ullakko_ydin PUBLIC Qt6::Gui Qt6::Pdf)
+target_link_libraries(ullakko_ydin PUBLIC Qt6::Gui Qt6::Pdf PRIVATE Qt6::GuiPrivate)
 if(WIN32)
-    target_link_libraries(ullakko_ydin PUBLIC version)
+    target_link_libraries(ullakko_ydin PUBLIC version crypt32 msi)
 endif()
 
 add_library(ullakko_ikkuna STATIC
@@ -38,12 +38,18 @@ endif()
 
 enable_testing()
 add_executable(testit tests/testit.cpp)
-target_link_libraries(testit PRIVATE ullakko_ydin Qt6::Test)
+target_link_libraries(testit PRIVATE ullakko_ydin Qt6::Test Qt6::GuiPrivate)
 if(MSVC)
     target_compile_options(testit PRIVATE /utf-8)
 endif()
 add_test(NAME testit COMMAND testit)
+add_executable(ikkunatestit tests/ikkunatestit.cpp)
+target_link_libraries(ikkunatestit PRIVATE ullakko_ikkuna Qt6::Test)
+if(MSVC)
+    target_compile_options(ikkunatestit PRIVATE /utf-8)
+endif()
+add_test(NAME ikkunatestit COMMAND ikkunatestit)
 
 # Kehitystyökalu: pääikkuna kuvaksi.
 add_executable(kuvaa tests/kuvaa.cpp)
-target_link_libraries(kuvaa PRIVATE ullakko_ikkuna)
+target_link_libraries(kuvaa PRIVATE ullakko_ikkuna Qt6::Test)

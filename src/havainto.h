@@ -36,10 +36,13 @@ struct Havainto {
     Varmuus varmuus = Varmuus::Unknown;
     QStringList perustelut;    // arvausta tukevat perustelut vahvimmasta alkaen
 
+    // Käyttäjän arvio hiontaa varten: Enter = arvaus oikein, W = väärin (korjaus).
+    bool vahvistettu = false;
     // Käyttäjän korjaus (W): ohittaa arvauksen näkymässä.
     bool korjattu = false;
     Arvaus korjaus = Arvaus::Unknown;
     Arvaus nakyva() const { return korjattu ? korjaus : arvaus; }
+    bool tarkistettu() const { return vahvistettu || korjattu; }
 };
 
 // Valitsee vihjeistä arvauksen (eniten pisteitä) ja varmuuden.

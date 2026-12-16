@@ -1,14 +1,17 @@
-// Kehitystyökalu: pääikkuna kuvaksi.  kuvaa <kohde.png> <kansio> [valittava rivi]
+// Kehitystyökalu: pääikkuna kuvaksi.  kuvaa <kohde.png> <kansio> [valittava rivi] [kortti]
 #include "paaikkuna.h"
 
 #include <QApplication>
 #include <QListView>
 #include <QStyleFactory>
+#include <QTest>
 #include <QTimer>
+#include <QStandardPaths>
 
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    QStandardPaths::setTestModeEnabled(true);
     QApplication::setOrganizationName(QStringLiteral("Ullakko-kuvaus"));
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
     QApplication::setPalette(QApplication::style()->standardPalette());
@@ -23,10 +26,17 @@ int main(int argc, char *argv[])
             return;
         ajastin->stop();
         QTimer::singleShot(400, [&] {
-            auto *l = w.findChild<QListView *>();
-            if (rivi > 0)
-                l->setCurrentIndex(l->model()->index(rivi, 0));
+            QListView *l = nullptr;
+            for (auto *x : w.findChildren<QListView *>())
+                if (!x->inherits("QListWidget"))
+                    l = x;
+            // Muutama oikein-merkintä yhteenvetoa varten.
             l->setFocus();
+            for (int i = 0; i < 4; ++i)
+                QTest::keyClick(l, Qt::Key_Return);
+            l->setCurrentIndex(l->model()->index(rivi, 0));
+            if (argc > 4)
+                QTest::keyClick(l, Qt::Key_R);
             QTimer::singleShot(300, [&] { app.exit(w.grab().save(QString::fromLocal8Bit(argv[1])) ? 0 : 1); });
         });
     });

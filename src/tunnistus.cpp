@@ -3,6 +3,9 @@
 #include <QDir>
 #include <QFile>
 #include <QImageReader>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLocale>
 #include <QMimeDatabase>
 #include <QPdfDocument>
@@ -12,10 +15,13 @@
 #include <QUrl>
 
 #include <algorithm>
-#include <map>
+
+#include <QtGui/private/qzipreader_p.h>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
+#include <wincrypt.h>
+#include <msi.h>
 #endif
 
 namespace {
@@ -132,6 +138,63 @@ Versiotiedot lueVersiotiedot(const QString &polku)
     v.versio = arvo(L"ProductVersion");
     return v;
 }
+
+// Exen digitaalisen allekirjoituksen tekijä (ei tarkista luotettavuutta, vain lukee nimen).
+QString allekirjoittaja(const QString &polku)
+{
+    const std::wstring p = leveaPolku(polku);
+    HCERTSTORE kauppa = nullptr;
+    HCRYPTMSG viesti = nullptr;
+    DWORD koodaus = 0, sisalto = 0, muoto = 0;
+    if (!CryptQueryObject(CERT_QUERY_OBJECT_FILE, p.c_str(), CERT_QUERY_CONTENT_FLAG_PKCS7_SIGNED_EMBED,
+                          CERT_QUERY_FORMAT_FLAG_BINARY, 0, &koodaus, &sisalto, &muoto, &kauppa, &viesti, nullptr))
+        return {};
+    QString nimi;
+    DWORD koko = 0;
+    if (CryptMsgGetParam(viesti, CMSG_SIGNER_INFO_PARAM, 0, nullptr, &koko) && koko > 0) {
+        QByteArray puskuri(int(koko), 0);
+        if (CryptMsgGetParam(viesti, CMSG_SIGNER_INFO_PARAM, 0, puskuri.data(), &koko)) {
+            const auto *tieto = reinterpret_cast<PCMSG_SIGNER_INFO>(puskuri.data());
+            CERT_INFO haku{};
+            haku.Issuer = tieto->Issuer;
+            haku.SerialNumber = tieto->SerialNumber;
+            PCCERT_CONTEXT varmenne = CertFindCertificateInStore(kauppa, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, 0,
+                                                                 CERT_FIND_SUBJECT_CERT, &haku, nullptr);
+            if (varmenne) {
+                wchar_t n[512];
+                if (CertGetNameStringW(varmenne, CERT_NAME_SIMPLE_DISPLAY_TYPE, 0, nullptr, n, 512) > 1)
+                    nimi = QString::fromWCharArray(n);
+                CertFreeCertificateContext(varmenne);
+            }
+        }
+    }
+    if (kauppa)
+        CertCloseStore(kauppa, 0);
+    if (viesti)
+        CryptMsgClose(viesti);
+    return nimi.trimmed();
+}
+
+// MSI-paketin yhteenvetotiedot: aihe (yleensä tuotteen nimi) ja tekijä (valmistaja).
+std::pair<QString, QString> msinTiedot(const QString &polku)
+{
+    MSIHANDLE h = 0;
+    if (MsiGetSummaryInformationW(0, leveaPolku(polku).c_str(), 0, &h) != ERROR_SUCCESS)
+        return {};
+    auto arvo = [h](UINT id) {
+        UINT tyyppi = 0;
+        INT luku = 0;
+        FILETIME aika{};
+        wchar_t teksti[512];
+        DWORD pituus = 512;
+        if (MsiSummaryInfoGetPropertyW(h, id, &tyyppi, &luku, &aika, teksti, &pituus) == ERROR_SUCCESS && tyyppi == 30 /*VT_LPSTR*/)
+            return QString::fromWCharArray(teksti, int(pituus)).trimmed();
+        return QString();
+    };
+    const auto tulos = std::pair<QString, QString>(arvo(3 /*PID_SUBJECT*/), arvo(4 /*PID_AUTHOR*/));
+    MsiCloseHandle(h);
+    return tulos;
+}
 #endif
 
 void lisaa(Havainto &h, Arvaus a, int pisteet, const QString &perustelu)
@@ -147,6 +210,145 @@ QString lainaa(const QStringList &sanat)
     return l.join(QStringLiteral(", "));
 }
 } // namespace
+
+// --- Säännöt -----------------------------------------------------------------------------------
+
+QString saantotunnus(Arvaus a)
+{
+    switch (a) {
+    case Arvaus::Official: return QStringLiteral("Official");
+    default: return arvauksenNimi(a);
+    }
+}
+
+const Saannot &oletusSaannot()
+{
+    static const Saannot s{
+        {
+            {Arvaus::Receipt,
+             {QStringLiteral("kuitti"), QStringLiteral("receipt"), QStringLiteral("order confirmation"),
+              QStringLiteral("tilausvahvistus"), QStringLiteral("maksettu"), QStringLiteral("paid"),
+              QStringLiteral("payment received"), QStringLiteral("kiitos tilauksestasi"),
+              QStringLiteral("thank you for your order"), QStringLiteral("order number"), QStringLiteral("tilausnumero"),
+              QStringLiteral("toimitusosoite"), QStringLiteral("shipping address")}},
+            {Arvaus::Invoice,
+             {QStringLiteral("lasku"), QStringLiteral("invoice"), QStringLiteral("eräpäivä"), QStringLiteral("due date"),
+              QStringLiteral("viitenumero"), QStringLiteral("reference number"), QStringLiteral("iban"),
+              QStringLiteral("bic"), QStringLiteral("maksettava"), QStringLiteral("amount due"),
+              QStringLiteral("laskun numero"), QStringLiteral("invoice number")}},
+            {Arvaus::Manual,
+             {QStringLiteral("käyttöohje"), QStringLiteral("user manual"), QStringLiteral("owner's manual"),
+              QStringLiteral("user guide"), QStringLiteral("safety instructions"), QStringLiteral("turvallisuusohjeet"),
+              QStringLiteral("specifications"), QStringLiteral("tekniset tiedot"), QStringLiteral("warranty"),
+              QStringLiteral("takuu"), QStringLiteral("getting started"), QStringLiteral("troubleshooting")}},
+            {Arvaus::Article,
+             {QStringLiteral("abstract"), QStringLiteral("tiivistelmä"), QStringLiteral("doi:"), QStringLiteral("arxiv"),
+              QStringLiteral("references"), QStringLiteral("introduction"), QStringLiteral("keywords"),
+              QStringLiteral("et al.")}},
+            {Arvaus::Official,
+             {QStringLiteral("sopimus"), QStringLiteral("agreement"), QStringLiteral("päätös"), QStringLiteral("decision"),
+              QStringLiteral("sopimusehdot"), QStringLiteral("terms and conditions"), QStringLiteral("hakemus"),
+              QStringLiteral("kansaneläkelaitos"), QStringLiteral("verohallinto"), QStringLiteral("muutoksenhaku"),
+              QStringLiteral("allekirjoitus"), QStringLiteral("signature")}},
+        },
+        {
+            {QStringLiteral("shop"),
+             {QStringLiteral("thomann."), QStringLiteral("verkkokauppa.com"), QStringLiteral("gigantti."),
+              QStringLiteral("power.fi"), QStringLiteral("jimms."), QStringLiteral("amazon."), QStringLiteral("zalando."),
+              QStringLiteral("ebay."), QStringLiteral("clasohlson."), QStringLiteral("biltema."), QStringLiteral("motonet."),
+              QStringLiteral("ikea."), QStringLiteral("k-ruoka."), QStringLiteral("s-kaupat."), QStringLiteral("tokmanni."),
+              QStringLiteral("aliexpress."), QStringLiteral("musiikki-kauppa"), QStringLiteral("soundium."),
+              QStringLiteral("bauhaus."), QStringLiteral("puuilo."), QStringLiteral("prisma."), QStringLiteral("paypal.")}},
+            {QStringLiteral("bank or authority"),
+             {QStringLiteral("op.fi"), QStringLiteral("nordea."), QStringLiteral("danskebank."), QStringLiteral("s-pankki."),
+              QStringLiteral("kela.fi"), QStringLiteral("vero.fi"), QStringLiteral("omakanta.fi"), QStringLiteral("suomi.fi"),
+              QStringLiteral("traficom.fi"), QStringLiteral("turku.fi"), QStringLiteral("te-palvelut.fi"),
+              QStringLiteral("tyomarkkinatori.fi"), QStringLiteral("kanta.fi")}},
+            {QStringLiteral("music software or samples"),
+             {QStringLiteral("kvraudio."), QStringLiteral("pluginboutique."), QStringLiteral("native-instruments."),
+              QStringLiteral("u-he.com"), QStringLiteral("arturia."), QStringLiteral("splice."), QStringLiteral("loopmasters."),
+              QStringLiteral("musicradar."), QStringLiteral("bandcamp."), QStringLiteral("renoise."), QStringLiteral("itch.io"),
+              QStringLiteral("vital.audio"), QStringLiteral("focusrite."), QStringLiteral("steinberg.")}},
+            {QStringLiteral("software"),
+             {QStringLiteral("github.com"), QStringLiteral("githubusercontent.com"), QStringLiteral("sourceforge."),
+              QStringLiteral("microsoft.com"), QStringLiteral("python.org"), QStringLiteral("qt.io")}},
+            {QStringLiteral("science"),
+             {QStringLiteral("arxiv.org"), QStringLiteral("doi.org"), QStringLiteral("sciencedirect."),
+              QStringLiteral("springer."), QStringLiteral("nature.com"), QStringLiteral("researchgate."),
+              QStringLiteral("ncbi.nlm.nih.gov"), QStringLiteral("jstor.")}},
+            {QStringLiteral("manuals"),
+             {QStringLiteral("manualslib."), QStringLiteral("manua.ls"), QStringLiteral("manualzz.")}},
+        },
+    };
+    return s;
+}
+
+bool lataaSaannot(const QString &polku, Saannot &s, QString *virhe)
+{
+    QFile f(polku);
+    if (!f.open(QIODevice::ReadOnly))
+        return true;   // ei tiedostoa = ei omia sääntöjä
+    QJsonParseError e;
+    const QJsonDocument d = QJsonDocument::fromJson(f.readAll(), &e);
+    if (e.error != QJsonParseError::NoError || !d.isObject()) {
+        if (virhe)
+            *virhe = QStringLiteral("rules.json: %1 (at character %2)").arg(e.errorString()).arg(e.offset);
+        return false;
+    }
+    Saannot uusi = s;
+    const QJsonObject sanat = d.object().value(QStringLiteral("words")).toObject();
+    for (auto it = sanat.begin(); it != sanat.end(); ++it) {
+        bool loytyi = false;
+        for (auto &[a, lista] : uusi.sanat)
+            if (saantotunnus(a).compare(it.key(), Qt::CaseInsensitive) == 0) {
+                for (const QJsonValue &v : it.value().toArray())
+                    lista.append(v.toString());
+                loytyi = true;
+            }
+        if (!loytyi) {
+            if (virhe)
+                *virhe = QStringLiteral("rules.json: unknown word group \"%1\" (use Receipt, Invoice, Manual, Article or Official)").arg(it.key());
+            return false;
+        }
+    }
+    const QJsonObject sivustot = d.object().value(QStringLiteral("sites")).toObject();
+    for (auto it = sivustot.begin(); it != sivustot.end(); ++it) {
+        QStringList lisatyt;
+        for (const QJsonValue &v : it.value().toArray())
+            lisatyt.append(v.toString().toLower());
+        bool loytyi = false;
+        for (auto &[ryhma, lista] : uusi.sivustot)
+            if (ryhma.compare(it.key(), Qt::CaseInsensitive) == 0) {
+                // Käyttäjän sivustot ensin, jotta ne voittavat sisäänrakennetut.
+                lista = lisatyt + lista;
+                loytyi = true;
+            }
+        if (!loytyi)
+            uusi.sivustot.prepend({it.key().toLower(), lisatyt});   // uusi oma ryhmä
+    }
+    s = uusi;
+    return true;
+}
+
+QByteArray saantopohja()
+{
+    return QByteArrayLiteral(R"({
+  "_help": "Your own words and sites for Ullakko. Words are searched in PDF and Word text. Sites are parts of the download address (e.g. 'gigantti.'). Groups for words: Receipt, Invoice, Manual, Article, Official. Groups for sites: shop, bank or authority, music software or samples, software, science, manuals (or a new name). Save and press F5 in Ullakko.",
+  "words": {
+    "Receipt": [],
+    "Invoice": [],
+    "Manual": [],
+    "Article": [],
+    "Official": []
+  },
+  "sites": {
+    "shop": [],
+    "bank or authority": [],
+    "music software or samples": []
+  }
+}
+)");
+}
 
 // --- Apufunktiot ---------------------------------------------------------------------------------
 
@@ -175,48 +377,20 @@ QString normalisoi(const QString &s)
     return n;
 }
 
-QString lahteenRyhma(const QString &palvelin)
+QString lahteenRyhma(const QString &palvelin, const Saannot &s)
 {
-    static const std::map<QString, QStringList> ryhmat{
-        {QStringLiteral("shop"),
-         {QStringLiteral("thomann."), QStringLiteral("verkkokauppa.com"), QStringLiteral("gigantti."),
-          QStringLiteral("power.fi"), QStringLiteral("jimms."), QStringLiteral("amazon."), QStringLiteral("zalando."),
-          QStringLiteral("ebay."), QStringLiteral("clasohlson."), QStringLiteral("biltema."), QStringLiteral("motonet."),
-          QStringLiteral("ikea."), QStringLiteral("k-ruoka."), QStringLiteral("s-kaupat."), QStringLiteral("tokmanni."),
-          QStringLiteral("aliexpress."), QStringLiteral("musiikki-kauppa"), QStringLiteral("soundium."),
-          QStringLiteral("bauhaus."), QStringLiteral("puuilo."), QStringLiteral("prisma."), QStringLiteral("paypal.")}},
-        {QStringLiteral("bank or authority"),
-         {QStringLiteral("op.fi"), QStringLiteral("nordea."), QStringLiteral("danskebank."), QStringLiteral("s-pankki."),
-          QStringLiteral("kela.fi"), QStringLiteral("vero.fi"), QStringLiteral("omakanta.fi"), QStringLiteral("suomi.fi"),
-          QStringLiteral("traficom.fi"), QStringLiteral("turku.fi"), QStringLiteral("te-palvelut.fi"),
-          QStringLiteral("tyomarkkinatori.fi"), QStringLiteral("kanta.fi")}},
-        {QStringLiteral("music software or samples"),
-         {QStringLiteral("kvraudio."), QStringLiteral("pluginboutique."), QStringLiteral("native-instruments."),
-          QStringLiteral("u-he.com"), QStringLiteral("arturia."), QStringLiteral("splice."), QStringLiteral("loopmasters."),
-          QStringLiteral("musicradar."), QStringLiteral("bandcamp."), QStringLiteral("renoise."), QStringLiteral("itch.io"),
-          QStringLiteral("vital.audio"), QStringLiteral("focusrite."), QStringLiteral("steinberg.")}},
-        {QStringLiteral("software"),
-         {QStringLiteral("github.com"), QStringLiteral("githubusercontent.com"), QStringLiteral("sourceforge."),
-          QStringLiteral("microsoft.com"), QStringLiteral("python.org"), QStringLiteral("qt.io")}},
-        {QStringLiteral("science"),
-         {QStringLiteral("arxiv.org"), QStringLiteral("doi.org"), QStringLiteral("sciencedirect."),
-          QStringLiteral("springer."), QStringLiteral("nature.com"), QStringLiteral("researchgate."),
-          QStringLiteral("ncbi.nlm.nih.gov"), QStringLiteral("jstor.")}},
-        {QStringLiteral("manuals"),
-         {QStringLiteral("manualslib."), QStringLiteral("manua.ls"), QStringLiteral("manualzz.")}},
-    };
-    for (const auto &[ryhma, palvelimet] : ryhmat)
+    for (const auto &[ryhma, palvelimet] : s.sivustot)
         for (const QString &p : palvelimet)
-            if (palvelin.contains(p))
+            if (!p.isEmpty() && palvelin.contains(p.toLower()))
                 return ryhma;
     return {};
 }
 
-QList<Vihje> lahteenVihjeet(const QString &palvelin, const QString &paate)
+QList<Vihje> lahteenVihjeet(const QString &palvelin, const QString &paate, const Saannot &s)
 {
     QList<Vihje> v;
-    const QString ryhma = lahteenRyhma(palvelin);
-    const bool pdf = paate == u"pdf";
+    const QString ryhma = lahteenRyhma(palvelin, s);
+    const bool pdf = paate == u"pdf" || paate == u"docx" || paate == u"odt";
     const QString mista = QStringLiteral("Downloaded from %1 (%2)").arg(palvelin, ryhma);
     if (ryhma == u"shop" && pdf)
         v.append({Arvaus::Receipt, 30, mista});
@@ -286,51 +460,22 @@ QList<Vihje> nimenVihjeet(const QString &nimi)
     return v;
 }
 
-QList<Vihje> tekstinVihjeet(const QString &teksti)
+QList<Vihje> tekstinVihjeet(const QString &teksti, const Saannot &s)
 {
-    struct Ryhma {
-        Arvaus a;
-        QStringList sanat;
-    };
-    static const QList<Ryhma> ryhmat{
-        {Arvaus::Receipt,
-         {QStringLiteral("kuitti"), QStringLiteral("receipt"), QStringLiteral("order confirmation"),
-          QStringLiteral("tilausvahvistus"), QStringLiteral("maksettu"), QStringLiteral("paid"),
-          QStringLiteral("payment received"), QStringLiteral("kiitos tilauksestasi"),
-          QStringLiteral("thank you for your order"), QStringLiteral("order number"), QStringLiteral("tilausnumero"),
-          QStringLiteral("toimitusosoite"), QStringLiteral("shipping address")}},
-        {Arvaus::Invoice,
-         {QStringLiteral("lasku"), QStringLiteral("invoice"), QStringLiteral("eräpäivä"), QStringLiteral("due date"),
-          QStringLiteral("viitenumero"), QStringLiteral("reference number"), QStringLiteral("iban"),
-          QStringLiteral("bic"), QStringLiteral("maksettava"), QStringLiteral("amount due"),
-          QStringLiteral("laskun numero"), QStringLiteral("invoice number")}},
-        {Arvaus::Manual,
-         {QStringLiteral("käyttöohje"), QStringLiteral("user manual"), QStringLiteral("owner's manual"),
-          QStringLiteral("user guide"), QStringLiteral("safety instructions"), QStringLiteral("turvallisuusohjeet"),
-          QStringLiteral("specifications"), QStringLiteral("tekniset tiedot"), QStringLiteral("warranty"),
-          QStringLiteral("takuu"), QStringLiteral("getting started"), QStringLiteral("troubleshooting")}},
-        {Arvaus::Article,
-         {QStringLiteral("abstract"), QStringLiteral("tiivistelmä"), QStringLiteral("doi:"), QStringLiteral("arxiv"),
-          QStringLiteral("references"), QStringLiteral("introduction"), QStringLiteral("keywords"),
-          QStringLiteral("et al.")}},
-        {Arvaus::Official,
-         {QStringLiteral("sopimus"), QStringLiteral("agreement"), QStringLiteral("päätös"), QStringLiteral("decision"),
-          QStringLiteral("sopimusehdot"), QStringLiteral("terms and conditions"), QStringLiteral("hakemus"),
-          QStringLiteral("kansaneläkelaitos"), QStringLiteral("verohallinto"), QStringLiteral("muutoksenhaku"),
-          QStringLiteral("allekirjoitus"), QStringLiteral("signature")}},
-    };
     const QString t = teksti.toLower();
     QList<Vihje> v;
-    for (const Ryhma &r : ryhmat) {
+    for (const auto &[arvaus, sanat] : s.sanat) {
         QStringList osumat;
-        for (const QString &s : r.sanat) {
+        for (const QString &sana : sanat) {
+            if (sana.trimmed().isEmpty())
+                continue;
             // Sanan raja: "paid" ei saa osua sanaan "unpaid" eikä "bic" sanaan "public".
-            const RE re(QStringLiteral("(?<![\\p{L}])") + RE::escape(s) + QStringLiteral("(?![\\p{L}])"), I);
+            const RE re(QStringLiteral("(?<![\\p{L}])") + RE::escape(sana.trimmed().toLower()) + QStringLiteral("(?![\\p{L}])"), I);
             if (re.match(t).hasMatch())
-                osumat.append(s);
+                osumat.append(sana.trimmed());
         }
         if (!osumat.isEmpty())
-            v.append({r.a, qMin(48, 12 * int(osumat.size())), QStringLiteral("Text contains %1").arg(lainaa(osumat))});
+            v.append({arvaus, qMin(48, 12 * int(osumat.size())), QStringLiteral("Text contains %1").arg(lainaa(osumat))});
     }
     return v;
 }
@@ -473,6 +618,27 @@ const AsennettuOhjelma *loydaAsennettu(const QString &tuote, const QString &tied
     return nullptr;
 }
 
+QString toimistotiedostonTeksti(const QString &polku)
+{
+    // .docx ja .odt ovat zip-paketteja, joissa teksti on XML:nä.
+    QZipReader z(polku);
+    if (!z.isReadable())
+        return {};
+    const QString paate = QFileInfo(polku).suffix().toLower();
+    QByteArray xml = z.fileData(paate == u"odt" ? QStringLiteral("content.xml") : QStringLiteral("word/document.xml"));
+    if (xml.isEmpty())
+        return {};
+    QString t = QString::fromUtf8(xml.left(4 * 1024 * 1024));
+    static const RE kappale(QStringLiteral(R"(</(w:p|text:p|text:h)>)"));
+    static const RE tagi(QStringLiteral(R"(<[^>]*>)"));
+    t.replace(kappale, QStringLiteral("\n"));
+    t.replace(tagi, QString());
+    t.replace(QStringLiteral("&amp;"), QStringLiteral("&")).replace(QStringLiteral("&lt;"), QStringLiteral("<"))
+        .replace(QStringLiteral("&gt;"), QStringLiteral(">")).replace(QStringLiteral("&quot;"), QStringLiteral("\""))
+        .replace(QStringLiteral("&apos;"), QStringLiteral("'"));
+    return t;
+}
+
 // --- Päätös ------------------------------------------------------------------------------------
 
 void paataArvaus(Havainto &h)
@@ -609,7 +775,7 @@ Havainto tunnista(const QFileInfo &fi, const Konteksti &k)
         h.lahde = l.palvelin;
         h.lahdeOsoite = l.osoite;
         h.lahdeSivu = l.sivu;
-        h.vihjeet.append(lahteenVihjeet(l.palvelin, paate));
+        h.vihjeet.append(lahteenVihjeet(l.palvelin, paate, k.saannot));
     }
 
     // 2. Nimi
@@ -645,7 +811,16 @@ Havainto tunnista(const QFileInfo &fi, const Konteksti &k)
         QString laji = mime.comment().isEmpty() ? QStringLiteral(".") + paate : mime.comment();
         if (!laji.endsWith(QLatin1String("document"), Qt::CaseInsensitive))
             laji += QStringLiteral(" document");
-        lisaa(h, Arvaus::Document, 40, laji);
+        const bool tekstia = paate == u"docx" || paate == u"odt";
+        // Tekstistä luettavat: matalampi pohja, jotta kuitti- tai laskusanat voittavat.
+        lisaa(h, Arvaus::Document, tekstia ? 20 : 40, laji);
+        if (lue && tekstia) {
+            const QString teksti = toimistotiedostonTeksti(h.polku);
+            if (!teksti.trimmed().isEmpty()) {
+                h.sisaltoKatkelma = teksti.simplified().left(600);
+                h.vihjeet.append(tekstinVihjeet(teksti.left(20000), k.saannot));
+            }
+        }
     } else if (mime.name().startsWith(QLatin1String("audio/"))) {
         lisaa(h, Arvaus::Audio, 50, QStringLiteral("Audio file (.%1)").arg(paate));
     } else if (mime.name().startsWith(QLatin1String("video/"))) {
@@ -680,7 +855,7 @@ Havainto tunnista(const QFileInfo &fi, const Konteksti &k)
                 h.sisaltoKatkelma = teksti.simplified().left(600);
                 if (teksti.trimmed().isEmpty())
                     h.tiedot.append(QStringLiteral("No text (scanned or image-only PDF)"));
-                h.vihjeet.append(tekstinVihjeet(teksti.left(20000)));
+                h.vihjeet.append(tekstinVihjeet(teksti.left(20000), k.saannot));
             } else {
                 h.tiedot.append(QStringLiteral("PDF could not be read"));
             }
@@ -698,6 +873,21 @@ Havainto tunnista(const QFileInfo &fi, const Konteksti &k)
     if (paate == u"exe" || paate == u"msi") {
         QString tuote;
 #ifdef Q_OS_WIN
+        if (lue && paate == u"msi") {
+            const auto [aihe, tekija] = msinTiedot(h.polku);
+            tuote = aihe;
+            if (!aihe.isEmpty())
+                h.tiedot.append(tekija.isEmpty() ? aihe : QStringLiteral("%1 by %2").arg(aihe, tekija));
+        }
+        if (lue) {
+            const QString allekirjoitus = allekirjoittaja(h.polku);
+            if (!allekirjoitus.isEmpty()) {
+                h.tiedot.append(QStringLiteral("Digitally signed by %1").arg(allekirjoitus));
+                lisaa(h, Arvaus::Installer, 5, QStringLiteral("Digitally signed by %1").arg(allekirjoitus));
+            } else {
+                h.tiedot.append(QStringLiteral("Not digitally signed"));
+            }
+        }
         if (lue && paate == u"exe") {
             const Versiotiedot v = lueVersiotiedot(h.polku);
             tuote = v.tuote;
@@ -720,7 +910,7 @@ Havainto tunnista(const QFileInfo &fi, const Konteksti &k)
     }
 
     if (!h.lahde.isEmpty()) {
-        const QString ryhma = lahteenRyhma(h.lahde);
+        const QString ryhma = lahteenRyhma(h.lahde, k.saannot);
         h.tiedot.prepend(ryhma.isEmpty() ? QStringLiteral("Downloaded from %1").arg(h.lahde)
                                          : QStringLiteral("Downloaded from %1 (%2)").arg(h.lahde, ryhma));
     } else if (!zone.isEmpty() || k.lueSisalto) {

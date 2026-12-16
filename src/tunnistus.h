@@ -9,6 +9,17 @@
 #include <QHash>
 #include <QSet>
 
+// Sanalistat ja sivustoryhmät. Sisäänrakennetut + käyttäjän rules.json (docs/tunnistus.md).
+struct Saannot {
+    QList<std::pair<Arvaus, QStringList>> sanat;          // tekstistä etsittävät sanat arvauksittain
+    QList<std::pair<QString, QStringList>> sivustot;      // ryhmä → palvelimen osat ("thomann.")
+};
+const Saannot &oletusSaannot();
+// Lisää käyttäjän säännöt tiedostosta. false + virhe, jos tiedosto on rikki (säännöt ennallaan).
+bool lataaSaannot(const QString &polku, Saannot &s, QString *virhe = nullptr);
+QByteArray saantopohja();   // uuden rules.json-tiedoston sisältö
+QString saantotunnus(Arvaus a);   // "Receipt", "Invoice", "Manual", "Article", "Official"
+
 struct AsennettuOhjelma {
     QString nimi;
     QString versio;
@@ -24,6 +35,7 @@ struct Konteksti {
     // Testejä varten (ja muilla kuin Windowsilla): polku → Zone.Identifier-tietovirran sisältö.
     QHash<QString, QString> latausosoitteet;
     bool lueSisalto = true;           // false = vain nimi ja metatiedot (testit)
+    Saannot saannot = oletusSaannot();
 };
 
 Konteksti rakennaKonteksti(const QFileInfoList &sisalto);
@@ -38,9 +50,10 @@ struct Latausosoite {
 };
 Latausosoite puraZoneIdentifier(const QString &sisalto);
 QList<Vihje> nimenVihjeet(const QString &nimi);
-QList<Vihje> tekstinVihjeet(const QString &teksti);             // PDF:n teksti
-QList<Vihje> lahteenVihjeet(const QString &palvelin, const QString &paate);
-QString lahteenRyhma(const QString &palvelin);                  // "shop", "bank or authority", ...
+QList<Vihje> tekstinVihjeet(const QString &teksti, const Saannot &s = oletusSaannot());   // PDF:n / Wordin teksti
+QList<Vihje> lahteenVihjeet(const QString &palvelin, const QString &paate, const Saannot &s = oletusSaannot());
+QString lahteenRyhma(const QString &palvelin, const Saannot &s = oletusSaannot());   // "shop", ...
+QString toimistotiedostonTeksti(const QString &polku);         // .docx / .odt teksti (tyhjä, jos ei saatu)
 QStringList zipinSisalto(const QString &polku, int enintaan = 2000);
 QString sisallonKuvaus(const QStringList &nimet);               // "Contains 12 audio files, 1 PDF"
 QString normalisoi(const QString &s);                           // vertailuun: pienet, vain kirjaimet ja numerot
