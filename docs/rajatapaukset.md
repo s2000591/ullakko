@@ -20,8 +20,12 @@ Tehtävälista: jokainen kohta pitää olla ratkaistu ennen kuin siihen liittyv�
 
 ## Päätökset (myöhempi versio)
 
-- **Verkkolevyllä ei ole roskakoria:** poisto estetään ja kerrotaan syy.
-- **Nimiristiriita arkistossa:** esikatselu näyttää ratkaisun (numero perään), ei koskaan ylikirjoitusta.
+- **Verkkolevyllä ei ole roskakoria:** poisto estetään ja kerrotaan syy. ✅ v0.6.0 (moveToTrash
+  epäonnistuu, tiedosto jää paikalleen, syy näytetään).
+- **Kansion siirto toiselle levylle:** ei vielä tuettu (v0.6.0 kertoo syyn eikä tee mitään).
+- **Roskakorista palautus:** Ctrl+Z siirtää takaisin, jos Windows kertoi paikan roskakorissa;
+  muuten käyttäjälle ohje palauttaa käsin. Testattava Windowsilla.
+- **Nimiristiriita arkistossa:** esikatselu näyttää ratkaisun (numero perään), ei koskaan ylikirjoitusta. ✅ v0.6.0 siirrossa.
 - **Siirto toiselle levylle** on kopio + poisto: varmistetaan kopio ennen poistoa.
 - **Asennusohjelma, jonka ohjelma on poistettu:** ei ehdoteta poistettavaksi automaattisesti.
 

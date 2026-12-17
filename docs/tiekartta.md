@@ -9,7 +9,8 @@
 
 ## 1. Työn alla nyt
 
-- v0.2.0 (hionnan työkalut) testattavana: Downloads läpi, Enter/W, korjaukset hiontaan ([historia.md](historia.md)).
+- v0.6.0 (päätökset: merkit ja toteutus kerralla) testattavana ([historia.md](historia.md)).
+  Kehittäjä 17.12.2026: tunnistus on nyt ok, joten päätökset tehtiin seuraavaksi.
 
 ## 2. Ensimmäinen versio: tunnistus ✅ v0.1.0 (16.12.2026), hionta jatkuu
 
@@ -24,10 +25,14 @@
 ✅ v0.2.0: käsittelytila (R), oikein-merkintä, tilasto, omat sanat ja sivustot, allekirjoitus,
 MSI, Word-teksti. Välimuisti jätettiin pois (Downloadsissa alle satoja tiedostoja).
 
-## 3. Sen jälkeen: päätökset
+## 3. Päätökset ✅ v0.6.0 (17.12.2026), jatkuu
 
-Poista (roskakoriin), arkistoi (numerot), säilytä, myöhemmin, siirrä, kumoa ja loki,
-ryhmän hyväksyntä esikatselun kautta.
+✅ Merkit ? / A / M / Del / K / U, toteutus kerralla (X) esikatselun kautta, kumoa (Ctrl+Z), loki
+(Ctrl+L), käsitellyt piiloon (H).
+
+Vielä tekemättä: varsinainen arkistointi (A on nyt pelkkä merkki; arkistokohteet numeroilla),
+nimeäminen uudelleen (F2), kansion siirto toiselle levylle, roskakorista palautus silloin, kun
+Windows ei kerro tiedoston paikkaa roskakorissa (nyt ohje palauttaa käsin).
 
 ## 4. Muutosjono (uudet ideat)
 
@@ -43,7 +48,8 @@ ryhmän hyväksyntä esikatselun kautta.
 - ~~Hae verkosta~~ **tehty v0.4.0** moduulina Web search (kehittäjän muistiinpano ullakko.md;
   "Voit tehdä g haun ullakkoon" 16.12.2026). Jatkoideoita: hakukoneen valinta, haku myös
   latausosoitteen palvelimella.
-- **Pikanäppäinpaneeli** (kehittäjä 16.12.2026): oikeaan palkkiin pieni ikkuna, jossa ainakin
+- ~~Pikanäppäinpaneeli~~ **tehty v0.6.0** moduulina Shortcut panel (kehittäjä 17.12.2026: ei
+  pysyvästi näkyvä, mutta tarvitsee sitä ainakin aluksi). Alkuperäinen idea (kehittäjä 16.12.2026): oikeaan palkkiin pieni ikkuna, jossa ainakin
   tärkeimmät näppäinkomennot. Ehdotus: tiedot ja esikatselu -paneelin alareunaan tiivis lista
   (Enter, W, R, Space, Ctrl+F …), joka seuraa tilaa (lista / käsittelytila); piilotettavissa.
   Pakollisen modulaarisuussäännön kanssa ristiriidassa vain, jos se on oletuksena näkyvissä:

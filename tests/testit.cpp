@@ -1,5 +1,6 @@
 #include "tunnistus.h"
 #include "verkkohaku.h"
+#include "merkit.h"
 
 #include <QDir>
 #include <private/qzipwriter_p.h>
@@ -273,6 +274,50 @@ private slots:
         QVERIFY(h[QStringLiteral("Focusrite_Control_3.18.exe")].tiedot.first().startsWith(QStringLiteral("Already installed")));
         QCOMPARE(h[QStringLiteral("elokuva.mkv.crdownload")].arvaus, Arvaus::Unfinished);
         QCOMPARE(h[QStringLiteral("outo.xyz")].arvaus, Arvaus::Unknown);
+    }
+
+    void merkitTallessa()
+    {
+        QTemporaryDir d;
+        const QString t = d.filePath(QStringLiteral("marks.json"));
+        QHash<QString, Merkinta> m;
+        m.insert(QStringLiteral("C:/a.pdf"), {Merkki::Mieti, {}});
+        m.insert(QStringLiteral("C:/b.exe"), {Merkki::Siirra, QStringLiteral("D:/Ohjelmat")});
+        m.insert(QStringLiteral("C:/c.zip"), {Merkki::Roskakoriin, {}});
+        QVERIFY(merkit::tallenna(t, m));
+        const auto l = merkit::lataa(t);
+        QCOMPARE(l.size(), 3);
+        QCOMPARE(l.value(QStringLiteral("C:/a.pdf")).merkki, Merkki::Mieti);
+        QCOMPARE(l.value(QStringLiteral("C:/b.exe")).kohde, QStringLiteral("D:/Ohjelmat"));
+        QCOMPARE(l.value(QStringLiteral("C:/c.zip")).merkki, Merkki::Roskakoriin);
+    }
+
+    void siirtoEiYlikirjoita()
+    {
+        QTemporaryDir lahde, kohde;
+        auto tee = [](const QString &p, const QByteArray &s) {
+            QFile f(p);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(s);
+        };
+        tee(lahde.filePath(QStringLiteral("lasku.pdf")), "uusi");
+        tee(kohde.filePath(QStringLiteral("lasku.pdf")), "vanha");
+        QCOMPARE(merkit::vapaaNimi(kohde.path(), QStringLiteral("lasku.pdf")), QStringLiteral("lasku (2).pdf"));
+        QCOMPARE(merkit::vapaaNimi(kohde.path(), QStringLiteral("muu.pdf")), QStringLiteral("muu.pdf"));
+        const merkit::Toimenpide t = merkit::siirra(lahde.filePath(QStringLiteral("lasku.pdf")), kohde.path());
+        QVERIFY(t.ok);
+        QCOMPARE(QFileInfo(t.minne).fileName(), QStringLiteral("lasku (2).pdf"));
+        QFile vanha(kohde.filePath(QStringLiteral("lasku.pdf")));
+        QVERIFY(vanha.open(QIODevice::ReadOnly));
+        QCOMPARE(vanha.readAll(), QByteArray("vanha"));   // ei ylikirjoitettu
+        QVERIFY(!QFileInfo::exists(lahde.filePath(QStringLiteral("lasku.pdf"))));
+        // Palautus: takaisin alkuperäiseen paikkaan.
+        QString virhe;
+        QVERIFY(merkit::palauta(t, &virhe));
+        QVERIFY(QFileInfo::exists(lahde.filePath(QStringLiteral("lasku.pdf"))));
+        QVERIFY(!QFileInfo::exists(t.minne));
+        // Samaan kansioon ei siirretä.
+        QVERIFY(!merkit::siirra(lahde.filePath(QStringLiteral("lasku.pdf")), lahde.path()).ok);
     }
 };
 

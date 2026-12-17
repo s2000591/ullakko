@@ -10,6 +10,8 @@ const QList<Moduuli> &kaikki()
         {QStringLiteral("websearch"), QStringLiteral("Web search"),
          QStringLiteral("G searches the web for the selected file: name, and for programs the product and company "
                         "from the file's version info. Opens your browser; Ullakko itself sends nothing.")},
+        {QStringLiteral("shortcuts"), QStringLiteral("Shortcut panel"),
+         QStringLiteral("Shows the most important keys under the details panel.")},
     };
     return m;
 }

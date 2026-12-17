@@ -31,27 +31,38 @@ ohjelmasta toiseen ei tarvitse opetella uutta.
 | Ctrl+O | Valitse läpikäytävä kansio |
 | F5 | Käy kansio läpi uudelleen |
 | Ctrl+K | Komentopaletti |
-| F1, ? | Pikanäppäinlista |
+| F1 | Pikanäppäinlista (v0.6.0 alkaen vain F1: ? merkitsee) |
 | Ctrl+Q | Lopeta |
 | Ctrl+T | Teema: Light → Dark → System (v0.3.0) |
 | G | Web search -moduuli (vain päällä ollessaan): hae valittu tiedosto verkosta (v0.4.0). Huom. kuten W, ei toimi listan kirjoittamalla hyppäämisessä |
 | Ctrl+Shift+T | Teemavalitsin: nuolet esikatselevat, Enter pitää, Esc peruu (v0.3.0) |
 
-## 2. Suunnitellut (päätökset, myöhempi versio)
+## 2. Päätökset — käytössä v0.6.0 (17.12.2026)
+
+Päätösnäppäin merkitsee valitut tiedostot (myös useampi Shift/Ctrl-valinnalla), ja valinta siirtyy
+seuraavaan. Roskakoriin ja siirrot tehdään vasta X:llä.
 
 | Näppäin | Toiminto |
 |---|---|
-| Enter | Hyväksy ehdotus; valinta siirtyy seuraavaan käsittelemättömään (sama merkitys kuin hionnan "oikein") |
-| Del | Poista (roskakoriin) |
-| A, sitten 1–9 | Archive: numero valitsee kohdekansion (ehdotetut ja viimeksi käytetyt) |
-| M | Siirrä… (kansion valinta, kuten Lipastossa) |
-| K | Keep: säilytä (jätä paikalleen, merkitään käsitellyksi) |
-| L | Later: myöhemmin (piiloon, kunnes palautetaan) |
+| ? | Think about it: mietitään myöhemmin (oma ryhmä, ei piiloteta H:lla). Korvaa suunnitellun L (Later) (kehittäjä 17.12.2026) |
+| A | To archive: odottaa arkistointia (pelkkä merkki, kehittäjä 17.12.2026) |
+| M | Move to folder…: viimeksi käytetyt kohteet 1–9, 0 = toinen kansio |
+| Del | To trash: roskakoriin (toteutus X) |
+| K | Keep: säilytä paikallaan, käsitelty |
+| U | Clear mark: merkki pois |
+| X | Apply marks…: esikatselu, Enter/Esc peruu, Alt+A tekee |
+| Ctrl+Z | Undo: viimeisin merkintä tai toteutus (tiedostot takaisin) |
+| Ctrl+L | Log: tehdyt toiminnot |
+| H | Hide handled: käsitellyt piiloon / näkyviin (muistetaan) |
+
+Huom. kuten W ja G, kirjaimet A, M, K, U, X ja H eivät toimi listan kirjoittamalla hyppäämisessä
+(suodatus Ctrl+F toimii).
+
+## 3. Suunnitellut (myöhempi versio)
+
+| Näppäin | Toiminto |
+|---|---|
+| A, sitten 1–9 | Varsinainen arkistointi: numero valitsee kohdekansion (kun arkistointi tehdään) |
 | F2 | Nimeä uudelleen |
 | Shift+Enter | Hyväksy koko ryhmän ehdotukset (esikatselu ensin, peruutus oletus) |
-| Ctrl+Z / Ctrl+Y | Kumoa / tee uudelleen |
-| Ctrl+L | Loki (tehdyt toiminnot, peruminen) |
-| H | Hide handled: käsitellyt piiloon / näkyviin (myös asetus) |
-
-Huom. W varataan jo ensimmäisessä versiossa arvauksen korjaamiseen; päätösnäppäimet on valittu
-niin, ettei niissä ole ristiriitaa (K, L, A, M eivät ole käytössä versiossa 1).
+| Ctrl+Y | Tee uudelleen |

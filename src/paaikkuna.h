@@ -1,6 +1,7 @@
 #pragma once
 
 #include "havainto.h"
+#include "merkit.h"
 #include "tunnistus.h"
 
 #include <QFutureWatcher>
@@ -69,6 +70,30 @@ public:
     void paivitaModuulit();              // lisää / poistaa päällä olevien moduulien toiminnot
     void haeVerkosta();                  // G (Web search -moduuli)
     QDialog *moduuliValitsin() const { return moduuliValitsin_; }  // testejä varten
+public:
+    // Päätökset (v0.6.0): ensin merkit, sitten roskakoriin ja siirrot kerralla esikatselun kautta.
+    void merkitse(Merkki m, const QString &kohde = {});   // valitut tiedostot; valinta siirtyy seuraavaan
+    void valitseSiirtokohde();                             // M: viimeksi käytetyt 1–9 tai uusi kansio
+    bool toteutaMerkit(bool kysy = true);                  // X: esikatselu, peruutus oletuksena
+    void kumoa();                                          // Ctrl+Z: merkintä tai toteutus
+    void naytaLoki();                                      // Ctrl+L
+    QDialog *toteutusIkkuna() const { return toteutusIkkuna_; }   // testejä varten
+    QDialog *siirtoIkkuna() const { return siirtoIkkuna_; }
+private:
+    struct Kumous {
+        bool toteutus = false;
+        QList<QPair<QString, Merkinta>> vanhat;   // polku → merkintä ennen muutosta
+        QList<merkit::Toimenpide> tehdyt;
+    };
+    void tallennaMerkit();
+    void paivitaPikapaneeli();
+    QHash<QString, Merkinta> merkinnat_;
+    QList<Kumous> kumoukset_;
+    QDialog *toteutusIkkuna_ = nullptr;
+    QDialog *siirtoIkkuna_ = nullptr;
+    QListWidget *siirtoLista_ = nullptr;
+    QWidget *oikea_ = nullptr;        // tiedot ja esikatselu + pikanäppäinpaneeli
+    QLabel *pikapaneeli_ = nullptr;   // moduuli Shortcut panel
 private:
     QDialog *moduuliValitsin_ = nullptr;
     QMenu *arvausValikko_ = nullptr;

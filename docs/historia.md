@@ -1,5 +1,28 @@
 # Versiohistoria
 
+## v0.6.0 (17.12.2026): päätökset — ensin merkit, sitten kerralla
+
+Kehittäjä 17.12.2026: "tunnistus näyttää olevan ihan ok, nyt haluaisin siihen seuraavaksi sen
+siivoustoiminnon". Valinnat: ensin merkit ja toteutus kerralla esikatselun kautta, ? merkitsee
+(ohje vain F1), ?-merkityt omana ryhmänään, A on pelkkä merkki.
+
+- **Merkit:** **?** think about it, **A** to archive, **M** move to folder…, **Del** to trash,
+  **K** keep, **U** clear. Valinta siirtyy seuraavaan. Merkki näkyy listan rivillä, tiedot-paneelissa
+  ja kortissa; vasemmassa palkissa DECISIONS-ryhmät (arvausryhmien numerot eivät muutu).
+  Yhteenvedossa "Marked: … — X applies N". Merkit säilyvät (`marks.json` datakansiossa).
+- **M:** viimeksi käytetyt kohdekansiot 1–9, 0 = toinen kansio (kansiovalitsin).
+- **X (Apply marks):** esikatselu listaa jokaisen muutoksen ja nimiristiriidan ratkaisun
+  ("lasku (2).pdf", ei koskaan ylikirjoitusta). **Peruutus on oletus** (Enter/Esc), Alt+A tekee.
+  Vain roskakoriin, ei lopullista poistoa; jos roskakoria ei ole (verkkolevy), tiedosto jää paikalleen
+  ja syy kerrotaan. ?, A ja K eivät koske tiedostoihin.
+- **Ctrl+Z:** kumoaa viimeisimmän merkinnän tai koko toteutuksen (siirrot ja roskakorista takaisin,
+  jos Windows kertoo paikan; muuten ohje palauttaa käsin). Merkit palaavat mukana.
+- **Ctrl+L:** loki tehdyistä toiminnoista (`actions.jsonl`, myös kumoamiset ja epäonnistumiset).
+- **H:** käsitellyt piiloon (? jää näkyviin), muistetaan.
+- **Shortcut panel -moduuli** (oletuksena pois, View > Modules…): tärkeimmät näppäimet tiedot-paneelin alla.
+- Ydin: `src/merkit.*` (merkit, tallennus, siirto, roskakori, palautus, loki).
+- Testit: merkitTallessa, siirtoEiYlikirjoita, paatoksetJaKumous. Kuvaustyökalu: `KUVAA_MERKIT=1`.
+
 ## v0.5.0 (16.12.2026): yhteinen teemaluettelo
 
 - Yhteinen teemaluettelo (kehittäjä 16.12.2026: "yhteinen teemaluettelo ok, hyvä idea"): samat teemat Ullakossa, Kotiruudussa ja Vihkossa (src/teemat.* yhteinen tiedosto).

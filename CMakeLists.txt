@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Ullakko VERSION 0.5.0 LANGUAGES CXX)
+project(Ullakko VERSION 0.6.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -10,6 +10,7 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets Pdf Concurrent Test)
 # Tunnistus ilman käyttöliittymää (testattava erikseen).
 add_library(ullakko_ydin STATIC
     src/arvaus.cpp src/arvaus.h src/havainto.h
+    src/merkit.cpp src/merkit.h
     src/tunnistus.cpp src/tunnistus.h
     src/verkkohaku.cpp src/verkkohaku.h
 )

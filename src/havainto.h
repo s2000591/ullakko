@@ -2,6 +2,7 @@
 // Yhden tiedoston tunnistuksen tulos: arvaus, varmuus ja perustelut.
 
 #include "arvaus.h"
+#include "merkit.h"
 
 #include <QDateTime>
 #include <QList>
@@ -44,6 +45,11 @@ struct Havainto {
     Arvaus korjaus = Arvaus::Unknown;
     Arvaus nakyva() const { return korjattu ? korjaus : arvaus; }
     bool tarkistettu() const { return vahvistettu || korjattu; }
+
+    // Päätösmerkki (v0.6.0): ?, A, M, Del, K. Säilyy marks.json-tiedostossa.
+    Merkinta merkinta;
+    // Käsitelty = päätös tehty (? ei ole päätös: se jää näkyviin, vaikka käsitellyt piilotetaan).
+    bool kasitelty() const { return merkinta.merkki != Merkki::Ei && merkinta.merkki != Merkki::Mieti; }
 };
 
 // Valitsee vihjeistä arvauksen (eniten pisteitä) ja varmuuden.

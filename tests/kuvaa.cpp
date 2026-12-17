@@ -1,6 +1,8 @@
 // Kehitystyökalu: pääikkuna kuvaksi.  kuvaa <kohde.png> <kansio> [valittava rivi] [kortti]
-// Teema: ympäristömuuttuja KUVAA_TEEMA (esim. nord, amber).
+// Teema: ympäristömuuttuja KUVAA_TEEMA (esim. nord, amber). KUVAA_MERKIT=1: muutama päätösmerkki
+// ja pikanäppäinpaneeli näkyviin (v0.6.0).
 #include "paaikkuna.h"
+#include "moduulit.h"
 
 #include <QApplication>
 #include <QListView>
@@ -15,6 +17,8 @@ int main(int argc, char *argv[])
     QStandardPaths::setTestModeEnabled(true);
     QApplication::setOrganizationName(QStringLiteral("Ullakko-kuvaus"));
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    if (qEnvironmentVariableIsSet("KUVAA_MERKIT"))
+        moduulit::asetaPaalle(QStringLiteral("shortcuts"), true);
     Paaikkuna w;
     if (qEnvironmentVariableIsSet("KUVAA_TEEMA"))   // teema kuvaan, esim. KUVAA_TEEMA=nord
         w.asetaTeema(qEnvironmentVariable("KUVAA_TEEMA"));
@@ -36,6 +40,13 @@ int main(int argc, char *argv[])
             l->setFocus();
             for (int i = 0; i < 4; ++i)
                 QTest::keyClick(l, Qt::Key_Return);
+            if (qEnvironmentVariableIsSet("KUVAA_MERKIT")) {
+                l->setCurrentIndex(l->model()->index(1, 0));
+                w.merkitse(Merkki::Mieti);
+                w.merkitse(Merkki::Roskakoriin);
+                w.merkitse(Merkki::Siirra, QStringLiteral("D:/Musiikki/Samplet"));
+                w.merkitse(Merkki::Arkistoon);
+            }
             l->setCurrentIndex(l->model()->index(rivi, 0));
             if (argc > 4)
                 QTest::keyClick(l, Qt::Key_R);

@@ -25,6 +25,7 @@ QColor varmuudenVari(Varmuus v);
 
 QString kuvaaIka(const QDateTime &aika);          // "3 days", "2 years"
 QString kuvaaArvaus(const Havainto &h);           // "Invoice · likely" / "Receipt · corrected by you"
+QString kuvaaMerkki(const Havainto &h);           // "To move → D:\Music", tyhjä jos ei merkkiä (v0.6.0)
 
 class Rividelegaatti : public QStyledItemDelegate {
     Q_OBJECT

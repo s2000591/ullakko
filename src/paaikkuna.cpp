@@ -27,6 +27,7 @@
 #include <QListWidget>
 #include <QMenuBar>
 #include <QProcess>
+#include <QPushButton>
 #include <QSettings>
 #include <QMessageBox>
 #include <QScrollBar>
@@ -41,6 +42,8 @@
 #include <QVBoxLayout>
 #include <QtConcurrent>
 
+#include <algorithm>
+
 namespace {
 QString datakansio()
 {
@@ -50,6 +53,8 @@ QString datakansio()
 }
 QString korjausloki() { return datakansio() + QStringLiteral("/corrections.jsonl"); }
 QString saantotiedosto() { return datakansio() + QStringLiteral("/rules.json"); }
+QString merkkitiedosto() { return datakansio() + QStringLiteral("/marks.json"); }
+QString toimintoloki() { return datakansio() + QStringLiteral("/actions.jsonl"); }
 } // namespace
 
 Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
@@ -108,8 +113,11 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
     korttiOtsikko_->setContentsMargins(14, 8, 14, 4);
     kortti_ = new Esikatselu;
     kortti_->setFocusPolicy(Qt::NoFocus);
-    auto *korttiOhje = new QLabel(QStringLiteral("<b>Enter</b> right · <b>W</b> wrong · <b>← →</b> previous / next · "
-                                           "<b>PgUp PgDn</b> scroll · <b>Esc</b> or <b>R</b> back to list"));
+    auto *korttiOhje = new QLabel(QStringLiteral("<b>Enter</b> right · <b>W</b> wrong · "
+                                           "<b>?</b> think · <b>A</b> archive · <b>M</b> move · <b>Del</b> trash · <b>K</b> keep · "
+                                           "<b>U</b> clear · <b>X</b> apply · <b>Ctrl+Z</b> undo<br>"
+                                           "<b>← →</b> previous / next · <b>PgUp PgDn</b> scroll · <b>Esc</b> or <b>R</b> back to list"));
+    korttiOhje->setWordWrap(true);
     korttiOhje->setContentsMargins(14, 6, 14, 8);
     ksl->addWidget(korttiOtsikko_);
     ksl->addWidget(kortti_, 1);
@@ -120,13 +128,23 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
     keski_->addWidget(korttiSivu_);
     auto *keski = keski_;
 
-    // Oikea: tiedot ja esikatselu.
+    // Oikea: tiedot ja esikatselu, alla pikanäppäinpaneeli (moduuli Shortcut panel, oletuksena pois).
     esikatselu_ = new Esikatselu;
+    pikapaneeli_ = new QLabel;
+    pikapaneeli_->setContentsMargins(14, 6, 14, 10);
+    pikapaneeli_->setWordWrap(true);
+    pikapaneeli_->hide();
+    oikea_ = new QWidget;
+    auto *ol = new QVBoxLayout(oikea_);
+    ol->setContentsMargins(0, 0, 0, 0);
+    ol->setSpacing(0);
+    ol->addWidget(esikatselu_, 1);
+    ol->addWidget(pikapaneeli_);
 
     jako_ = new QSplitter;
     jako_->addWidget(ryhmat_);
     jako_->addWidget(keski);
-    jako_->addWidget(esikatselu_);
+    jako_->addWidget(oikea_);
     jako_->setStretchFactor(0, 0);
     jako_->setStretchFactor(1, 1);
     jako_->setStretchFactor(2, 0);
@@ -179,6 +197,38 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
     arvaus->addAction(QStringLiteral("&Edit words and sites…"), QKeySequence(QStringLiteral("Ctrl+E")), this,
                       &Paaikkuna::muokkaaSaantoja);
 
+    // Päätökset (v0.6.0): yksi näppäin merkitsee, valinta siirtyy seuraavaan; X tekee kerralla.
+    QMenu *paatos = menuBar()->addMenu(QStringLiteral("&Decide"));
+    paatos->addAction(QStringLiteral("&Think about it (?)"), QKeySequence(QStringLiteral("?")), this,
+                      [this] { merkitse(Merkki::Mieti); });
+    paatos->addAction(QStringLiteral("To &archive"), QKeySequence(Qt::Key_A), this, [this] { merkitse(Merkki::Arkistoon); });
+    paatos->addAction(QStringLiteral("&Move to folder…"), QKeySequence(Qt::Key_M), this, &Paaikkuna::valitseSiirtokohde);
+    paatos->addAction(QStringLiteral("To &trash"), QKeySequence(QKeySequence::Delete), this, [this] { merkitse(Merkki::Roskakoriin); });
+    paatos->addAction(QStringLiteral("&Keep"), QKeySequence(Qt::Key_K), this, [this] { merkitse(Merkki::Pida); });
+    paatos->addAction(QStringLiteral("&Clear mark"), QKeySequence(Qt::Key_U), this, [this] { merkitse(Merkki::Ei); });
+    paatos->addSeparator();
+    paatos->addAction(QStringLiteral("Appl&y marks…"), QKeySequence(Qt::Key_X), this, [this] { toteutaMerkit(); });
+    paatos->addAction(QStringLiteral("&Undo"), QKeySequence::Undo, this, &Paaikkuna::kumoa);
+    paatos->addAction(QStringLiteral("&Log…"), QKeySequence(QStringLiteral("Ctrl+L")), this, &Paaikkuna::naytaLoki);
+    paatos->addSeparator();
+    QAction *piilota = paatos->addAction(QStringLiteral("&Hide handled"));
+    piilota->setShortcut(QKeySequence(Qt::Key_H));
+    piilota->setCheckable(true);
+    piilota->setChecked(QSettings().value(QStringLiteral("hideHandled"), false).toBool());
+    suodatin_->asetaPiilotaKasitellyt(piilota->isChecked());
+    connect(piilota, &QAction::toggled, this, [this](bool p) {
+        QSettings().setValue(QStringLiteral("hideHandled"), p);
+        const QModelIndex lahde = suodatin_->mapToSource(lista_->currentIndex());
+        suodatin_->asetaPiilotaKasitellyt(p);
+        if (lahde.isValid() && suodatin_->mapFromSource(lahde).isValid())
+            lista_->setCurrentIndex(suodatin_->mapFromSource(lahde));
+        else if (suodatin_->rowCount() > 0)
+            lista_->setCurrentIndex(suodatin_->index(0, 0));
+        statusBar()->showMessage(p ? QStringLiteral("Handled files hidden (H shows them). Files marked ? stay visible.")
+                                   : QStringLiteral("Handled files shown."),
+                                 5000);
+    });
+
     QMenu *nakyma = menuBar()->addMenu(QStringLiteral("&View"));
     QAction *paneeli = nakyma->addAction(QStringLiteral("&Details panel"));
     paneeli->setShortcut(QKeySequence(Qt::Key_Space));
@@ -186,7 +236,7 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
     paneeli->setChecked(true);
     connect(paneeli, &QAction::toggled, this, [this](bool nakyy) {
         paneeliNakyvissa_ = nakyy;
-        esikatselu_->setVisible(nakyy && keski_->currentIndex() == 0);
+        oikea_->setVisible(nakyy && keski_->currentIndex() == 0);
     });
     nakyma->addAction(QStringLiteral("&Command palette…"), QKeySequence(QStringLiteral("Ctrl+K")), this, &Paaikkuna::naytaPaletti);
     nakyma->addAction(QStringLiteral("&Modules…"), this, &Paaikkuna::valitseModuulit);
@@ -197,7 +247,7 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
 
     QMenu *ohje = menuBar()->addMenu(QStringLiteral("&Help"));
     QAction *nappaimet = ohje->addAction(QStringLiteral("&Keyboard shortcuts"), this, &Paaikkuna::naytaNappaimet);
-    nappaimet->setShortcuts({QKeySequence(Qt::Key_F1), QKeySequence(QStringLiteral("?"))});
+    nappaimet->setShortcut(QKeySequence(Qt::Key_F1));   // ? merkitsee "mietitään" (v0.6.0)
     paivitaModuulit();   // päällä olevien moduulien toiminnot (oletuksena ei mitään)
 
     // Läpikäynti: tulokset listaan sitä mukaa; ryhmät ja yhteenveto päivitetään harvemmin.
@@ -217,6 +267,7 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
         } else if (vahvistukset_.value(h.polku, -1) == int(h.arvaus)) {
             h.vahvistettu = true;   // aiempi "oikein" koskee vain samaa arvausta
         }
+        h.merkinta = merkinnat_.value(h.polku);
         malli_->lisaa(h);
         if (!lista_->currentIndex().isValid()) {
             asetetaan_ = true;
@@ -237,14 +288,19 @@ Paaikkuna::Paaikkuna(QWidget *parent) : QMainWindow(parent)
         }
         paivitaRyhmat();
         paivitaYhteenveto();
-        statusBar()->showMessage(QStringLiteral("Done. Nothing was moved or deleted: Ullakko only looks."), 8000);
+        statusBar()->showMessage(QStringLiteral("Done. Nothing is moved or deleted until you apply your marks (X)."), 8000);
     });
     connect(malli_, &QAbstractItemModel::dataChanged, this, [this] {
         paivitaRyhmat();
         paivitaYhteenveto();
     });
+    connect(malli_, &QAbstractItemModel::rowsRemoved, this, [this] {
+        paivitaRyhmat();
+        paivitaYhteenveto();
+    });
 
     lataaKorjaukset();
+    merkinnat_ = merkit::lataa(merkkitiedosto());
     QSettings s;
     restoreGeometry(s.value(QStringLiteral("window")).toByteArray());
     if (!s.contains(QStringLiteral("window")))
@@ -302,29 +358,51 @@ void Paaikkuna::valitseKansio()
 
 void Paaikkuna::paivitaRyhmat()
 {
-    QHash<int, int> maarat;
-    for (const Havainto &h : malli_->kaikki())
+    QHash<int, int> maarat, merkkeja;
+    for (const Havainto &h : malli_->kaikki()) {
         ++maarat[int(h.nakyva())];
+        if (h.merkinta.merkki != Merkki::Ei)
+            ++merkkeja[int(h.merkinta.merkki)];
+    }
     const int valittuRyhma = ryhmat_->currentItem() ? ryhmat_->currentItem()->data(Qt::UserRole).toInt() : -1;
 
     const QSignalBlocker esto(ryhmat_);
     ryhmat_->clear();
-    auto lisaa = [this](const QString &teksti, int ryhma) {
+    int numero = 0;
+    auto lisaa = [this, &numero](const QString &teksti, int ryhma) {
         auto *i = new QListWidgetItem(teksti, ryhmat_);
         i->setData(Qt::UserRole, ryhma);
         // Numero 1–9 näkyy (näppäinvalinta).
-        const int n = ryhmat_->count();
+        const int n = ++numero;
+        i->setData(Qt::UserRole + 1, n);
         i->setText(n <= 9 ? QStringLiteral("%1   %2").arg(n).arg(teksti) : QStringLiteral("     ") + teksti);
     };
     lisaa(QStringLiteral("All files (%1)").arg(malli_->rowCount()), -1);
     for (Arvaus a : kaikkiArvaukset())
         if (maarat.value(int(a)))
             lisaa(QStringLiteral("%1 (%2)").arg(ryhmanNimi(a)).arg(maarat.value(int(a))), int(a));
+    // Päätösmerkit omina ryhminään arvausten jälkeen (arvausten numerot eivät muutu, kun merkitsee).
+    if (!merkkeja.isEmpty()) {
+        auto *otsikko = new QListWidgetItem(QStringLiteral("DECISIONS"), ryhmat_);
+        otsikko->setFlags(Qt::NoItemFlags);
+        otsikko->setData(Qt::UserRole, -2);
+        QFont f = otsikko->font();
+        f.setWeight(QFont::DemiBold);
+        f.setPointSizeF(f.pointSizeF() * 0.85);
+        otsikko->setFont(f);
+        for (Merkki m : kaikkiMerkit())
+            if (merkkeja.value(int(m)))
+                lisaa(QStringLiteral("%1 (%2)").arg(m == Merkki::Mieti ? QStringLiteral("? Think about it") : merkinNimi(m))
+                          .arg(merkkeja.value(int(m))),
+                      Suodatin::merkinRyhma(m));
+    }
     for (int r = 0; r < ryhmat_->count(); ++r)
         if (ryhmat_->item(r)->data(Qt::UserRole).toInt() == valittuRyhma)
             ryhmat_->setCurrentRow(r);
-    if (!ryhmat_->currentItem())
+    if (!ryhmat_->currentItem()) {
         ryhmat_->setCurrentRow(0);
+        suodatin_->asetaRyhma(-1);   // valittu merkkiryhmä tyhjeni
+    }
 }
 
 void Paaikkuna::paivitaYhteenveto()
@@ -372,6 +450,21 @@ void Paaikkuna::paivitaYhteenveto()
                         .arg(kaikki.size())
                         .arg(qRound(100.0 * oikein / (oikein + vaarin)))
                         .arg(vaarin);
+    QHash<int, int> merkkeja;
+    for (const Havainto &h : kaikki)
+        if (h.merkinta.merkki != Merkki::Ei)
+            ++merkkeja[int(h.merkinta.merkki)];
+    if (!merkkeja.isEmpty()) {
+        QStringList m;
+        for (Merkki x : kaikkiMerkit())
+            if (merkkeja.value(int(x)))
+                m.append(QStringLiteral("%1 %2").arg(merkkeja.value(int(x)))
+                             .arg(x == Merkki::Mieti ? QStringLiteral("?") : merkinNimi(x).toLower()));
+        const int tehtavia = merkkeja.value(int(Merkki::Siirra)) + merkkeja.value(int(Merkki::Roskakoriin));
+        tarkistus += QStringLiteral("<br><span style='color:%1'>Marked: %2%3</span>")
+                         .arg(varit().himmea.name(), m.join(QStringLiteral(" · ")).toHtmlEscaped(),
+                              tehtavia ? QStringLiteral(" — <b>X</b> applies %1").arg(tehtavia) : QString());
+    }
     yhteenveto_->setText(QStringLiteral("<b>%1 items · %2</b> — %3%4")
                              .arg(kaikki.size())
                              .arg(QLocale(QLocale::English).formattedDataSize(koko, 1, QLocale::DataSizeTraditionalFormat),
@@ -553,7 +646,7 @@ void Paaikkuna::vaihdaKorttitila()
     if (korttiin && suodatin_->rowCount() == 0)
         return;
     keski_->setCurrentIndex(korttiin ? 1 : 0);
-    esikatselu_->setVisible(!korttiin && paneeliNakyvissa_);
+    oikea_->setVisible(!korttiin && paneeliNakyvissa_);
     if (korttiin) {
         if (!lista_->currentIndex().isValid())
             lista_->setCurrentIndex(suodatin_->index(0, 0));
@@ -669,6 +762,10 @@ void Paaikkuna::naytaTilasto()
 void Paaikkuna::paivitaModuulit()
 {
     // Hae verkosta (websearch): pois päältä toimintoa ei ole lainkaan (ei valikkoriviä, ei G:tä).
+    // Pikanäppäinpaneeli (shortcuts): pois päältä paneelia ei ole näkyvissä lainkaan.
+    pikapaneeli_->setVisible(moduulit::paalla(QStringLiteral("shortcuts")));
+    paivitaPikapaneeli();
+
     const bool haku = moduulit::paalla(QStringLiteral("websearch"));
     if (haku && !verkkohaku_) {
         verkkohaku_ = new QAction(QStringLiteral("Search the &web"), this);
@@ -736,6 +833,7 @@ void Paaikkuna::naytaTeema(const QString &id)
     lista_->viewport()->update();
     ryhmat_->viewport()->update();
     paivitaYhteenveto();
+    paivitaPikapaneeli();
 }
 
 void Paaikkuna::asetaTeema(const QString &id)
@@ -886,9 +984,23 @@ bool Paaikkuna::eventFilter(QObject *o, QEvent *e)
         }
     }
     if (o == ryhmat_ && k->modifiers() == Qt::NoModifier && k->key() >= Qt::Key_1 && k->key() <= Qt::Key_9) {
-        const int r = k->key() - Qt::Key_1;
-        if (r < ryhmat_->count())
-            ryhmat_->setCurrentRow(r);
+        const int n = k->key() - Qt::Key_0;
+        for (int r = 0; r < ryhmat_->count(); ++r)
+            if (ryhmat_->item(r)->data(Qt::UserRole + 1).toInt() == n)
+                ryhmat_->setCurrentRow(r);
+        return true;
+    }
+    if (o == siirtoLista_ && k->modifiers() == Qt::NoModifier && k->key() >= Qt::Key_1 && k->key() <= Qt::Key_9) {
+        const int r = k->key() - Qt::Key_1;   // 1–9: viimeksi käytetty kohde suoraan
+        if (r < siirtoLista_->count() - 1) {
+            siirtoLista_->setCurrentRow(r);
+            siirtoIkkuna_->accept();
+        }
+        return true;
+    }
+    if (o == siirtoLista_ && k->key() == Qt::Key_0) {
+        siirtoLista_->setCurrentRow(siirtoLista_->count() - 1);   // 0: toinen kansio
+        siirtoIkkuna_->accept();
         return true;
     }
     if (o == ryhmat_ && (k->key() == Qt::Key_Return || k->key() == Qt::Key_Enter)) {
@@ -910,6 +1022,334 @@ bool Paaikkuna::eventFilter(QObject *o, QEvent *e)
         }
     }
     return QMainWindow::eventFilter(o, e);
+}
+
+// --- Päätökset (v0.6.0) ---------------------------------------------------------------------------
+
+void Paaikkuna::tallennaMerkit()
+{
+    if (!merkit::tallenna(merkkitiedosto(), merkinnat_))
+        statusBar()->showMessage(QStringLiteral("Could not save the marks to %1").arg(QDir::toNativeSeparators(merkkitiedosto())), 8000);
+}
+
+void Paaikkuna::merkitse(Merkki m, const QString &kohde)
+{
+    // Valitut rivit (useampi Shiftillä / Ctrlillä), muuten nykyinen.
+    QList<int> rivit;
+    for (const QModelIndex &i : lista_->selectionModel()->selectedIndexes())
+        rivit.append(i.row());
+    if (rivit.isEmpty() && lista_->currentIndex().isValid())
+        rivit.append(lista_->currentIndex().row());
+    if (rivit.isEmpty())
+        return;
+    std::sort(rivit.begin(), rivit.end());
+    // Seuraava talteen ennen merkintää: rivi voi siirtyä toiseen ryhmään tai piiloon.
+    const QModelIndex seuraavaLahde = suodatin_->mapToSource(suodatin_->index(rivit.last() + 1, 0));
+    QStringList polut;
+    for (int r : rivit)
+        polut.append(suodatin_->mapToSource(suodatin_->index(r, 0)).isValid()
+                         ? malli_->havainto(suodatin_->mapToSource(suodatin_->index(r, 0)).row()).polku
+                         : QString());
+    polut.removeAll(QString());
+
+    Kumous k;
+    const Merkinta uusi{m, m == Merkki::Siirra ? kohde : QString()};
+    for (const QString &polku : polut) {
+        const int r = malli_->rivi(polku);
+        if (r < 0)
+            continue;
+        k.vanhat.append({polku, malli_->havainto(r).merkinta});
+        if (m == Merkki::Ei)
+            merkinnat_.remove(polku);
+        else
+            merkinnat_.insert(polku, uusi);
+        malli_->merkitse(r, uusi);
+    }
+    kumoukset_.append(k);
+    tallennaMerkit();
+
+    if (seuraavaLahde.isValid() && suodatin_->mapFromSource(seuraavaLahde).isValid())
+        lista_->setCurrentIndex(suodatin_->mapFromSource(seuraavaLahde));
+    else if (suodatin_->rowCount() > 0)
+        lista_->setCurrentIndex(suodatin_->index(qMin(rivit.first(), suodatin_->rowCount() - 1), 0));
+    if (keski_->currentIndex() == 1)
+        paivitaKortti();
+    else
+        esikatselu_->nayta(valittu());
+
+    const QString kuka = polut.size() == 1 ? QFileInfo(polut.first()).fileName() : QStringLiteral("%1 files").arg(polut.size());
+    QString viesti;
+    switch (m) {
+    case Merkki::Ei: viesti = QStringLiteral("Mark cleared: %1").arg(kuka); break;
+    case Merkki::Siirra:
+        viesti = QStringLiteral("%1 marked to move to %2. X applies, Ctrl+Z undoes.").arg(kuka, QDir::toNativeSeparators(kohde));
+        break;
+    case Merkki::Roskakoriin: viesti = QStringLiteral("%1 marked for the Recycle Bin. X applies, Ctrl+Z undoes.").arg(kuka); break;
+    default: viesti = QStringLiteral("%1: %2 (Ctrl+Z undoes)").arg(kuka, merkinNimi(m)); break;
+    }
+    statusBar()->showMessage(viesti, 6000);
+}
+
+void Paaikkuna::valitseSiirtokohde()
+{
+    if (!lista_->currentIndex().isValid())
+        return;
+    QSettings s;
+    QStringList viimeisimmat = s.value(QStringLiteral("moveTargets")).toStringList();
+    viimeisimmat.erase(std::remove_if(viimeisimmat.begin(), viimeisimmat.end(), [](const QString &k) { return !QFileInfo(k).isDir(); }),
+                       viimeisimmat.end());
+    QString kohde;
+    auto valitseUusi = [this]() {
+        return QFileDialog::getExistingDirectory(this, QStringLiteral("Move to folder"),
+                                                 QSettings().value(QStringLiteral("moveTargets")).toStringList().value(0, kansio_));
+    };
+    if (viimeisimmat.isEmpty()) {
+        kohde = valitseUusi();
+    } else {
+        QDialog d(this);
+        d.setWindowTitle(QStringLiteral("Move to folder"));
+        auto *l = new QListWidget(&d);
+        for (int i = 0; i < viimeisimmat.size(); ++i) {
+            auto *it = new QListWidgetItem(QStringLiteral("%1   %2").arg(i + 1).arg(QDir::toNativeSeparators(viimeisimmat.at(i))), l);
+            it->setData(Qt::UserRole, viimeisimmat.at(i));
+        }
+        new QListWidgetItem(QStringLiteral("0   Choose another folder…"), l);
+        l->setCurrentRow(0);
+        auto *napit = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+        connect(napit, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+        connect(napit, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+        connect(l, &QListWidget::itemActivated, &d, &QDialog::accept);
+        auto *asettelu = new QVBoxLayout(&d);
+        asettelu->addWidget(new QLabel(QStringLiteral("1–9 picks a folder · 0 another folder · Enter picks · Esc cancels"), &d));
+        asettelu->addWidget(l);
+        asettelu->addWidget(napit);
+        d.resize(520, 300);
+        l->installEventFilter(this);
+        siirtoIkkuna_ = &d;
+        siirtoLista_ = l;
+        l->setFocus();
+        const bool ok = d.exec() == QDialog::Accepted && l->currentItem();
+        siirtoIkkuna_ = nullptr;
+        siirtoLista_ = nullptr;
+        if (!ok)
+            return;
+        kohde = l->currentItem()->data(Qt::UserRole).toString();
+        if (kohde.isEmpty())
+            kohde = valitseUusi();
+    }
+    if (kohde.isEmpty())
+        return;
+    viimeisimmat.removeAll(kohde);
+    viimeisimmat.prepend(kohde);
+    s.setValue(QStringLiteral("moveTargets"), viimeisimmat.mid(0, 9));
+    merkitse(Merkki::Siirra, kohde);
+}
+
+bool Paaikkuna::toteutaMerkit(bool kysy)
+{
+    struct Tehtava {
+        QString polku, nimi, kohde;
+        bool roskakoriin;
+    };
+    QList<Tehtava> tehtavat;
+    for (const Havainto &h : malli_->kaikki())
+        if (h.merkinta.merkki == Merkki::Roskakoriin || h.merkinta.merkki == Merkki::Siirra)
+            tehtavat.append({h.polku, h.nimi, h.merkinta.kohde, h.merkinta.merkki == Merkki::Roskakoriin});
+    if (tehtavat.isEmpty()) {
+        statusBar()->showMessage(QStringLiteral("Nothing to apply. Mark files with M (move) or Del (trash) first; ?, A and K are just marks."),
+                                 8000);
+        return false;
+    }
+    std::stable_sort(tehtavat.begin(), tehtavat.end(), [](const Tehtava &a, const Tehtava &b) { return a.roskakoriin > b.roskakoriin; });
+
+    if (kysy) {
+        // Esikatselu: mitä tapahtuu. Peruutus on oletus (docs/suunnitelma.md: ei tuhoja huomaamatta).
+        int roskiin = 0;
+        QDialog d(this);
+        d.setWindowTitle(QStringLiteral("Apply marks"));
+        auto *l = new QListWidget(&d);
+        for (const Tehtava &t : tehtavat) {
+            QString rivi;
+            if (t.roskakoriin) {
+                ++roskiin;
+                rivi = QStringLiteral("Recycle Bin   %1").arg(t.nimi);
+            } else {
+                const QString uusi = merkit::vapaaNimi(t.kohde, t.nimi);
+                rivi = QStringLiteral("Move   %1  →  %2").arg(t.nimi, QDir::toNativeSeparators(t.kohde));
+                if (uusi != t.nimi)
+                    rivi += QStringLiteral("   (as %1: the name is taken)").arg(uusi);
+            }
+            new QListWidgetItem(rivi, l);
+        }
+        auto *otsikko = new QLabel(QStringLiteral("<b>%1 to the Recycle Bin · %2 to move.</b><br>Nothing is deleted for good: "
+                                                  "Ctrl+Z brings everything back. Files marked ?, A or K are not touched.")
+                                       .arg(roskiin)
+                                       .arg(tehtavat.size() - roskiin),
+                                   &d);
+        otsikko->setWordWrap(true);
+        auto *napit = new QDialogButtonBox(&d);
+        QPushButton *peru = napit->addButton(QDialogButtonBox::Cancel);
+        QPushButton *tee = napit->addButton(QStringLiteral("&Apply"), QDialogButtonBox::AcceptRole);
+        peru->setDefault(true);
+        tee->setAutoDefault(false);
+        connect(napit, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+        connect(napit, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+        auto *asettelu = new QVBoxLayout(&d);
+        asettelu->addWidget(otsikko);
+        asettelu->addWidget(l);
+        asettelu->addWidget(new QLabel(QStringLiteral("Alt+A applies · Esc or Enter cancels"), &d));
+        asettelu->addWidget(napit);
+        d.resize(640, 420);
+        toteutusIkkuna_ = &d;
+        peru->setFocus();
+        const bool ok = d.exec() == QDialog::Accepted;
+        toteutusIkkuna_ = nullptr;
+        if (!ok) {
+            statusBar()->showMessage(QStringLiteral("Cancelled. Nothing was moved."), 4000);
+            return false;
+        }
+    }
+
+    Kumous k;
+    k.toteutus = true;
+    QStringList virheet;
+    int siirretty = 0, roskiin = 0;
+    for (const Tehtava &t : tehtavat) {
+        const merkit::Toimenpide tp = t.roskakoriin ? merkit::roskakoriin(t.polku) : merkit::siirra(t.polku, t.kohde);
+        merkit::kirjaa(toimintoloki(), tp);
+        if (!tp.ok) {
+            virheet.append(QStringLiteral("%1: %2").arg(t.nimi, tp.virhe));
+            continue;
+        }
+        (t.roskakoriin ? roskiin : siirretty)++;
+        k.tehdyt.append(tp);
+        k.vanhat.append({t.polku, merkinnat_.value(t.polku)});
+        merkinnat_.remove(t.polku);
+        malli_->poista(t.polku);
+    }
+    if (!k.tehdyt.isEmpty())
+        kumoukset_.append(k);
+    tallennaMerkit();
+    if (!lista_->currentIndex().isValid() && suodatin_->rowCount() > 0)
+        lista_->setCurrentIndex(suodatin_->index(0, 0));
+    if (keski_->currentIndex() == 1)
+        paivitaKortti();
+    else
+        esikatselu_->nayta(valittu());
+    statusBar()->showMessage(QStringLiteral("Done: %1 moved · %2 to the Recycle Bin. Ctrl+Z undoes, Ctrl+L shows the log.").arg(siirretty).arg(roskiin),
+                             10000);
+    if (!virheet.isEmpty() && kysy)
+        QMessageBox::warning(this, QStringLiteral("Some files were not touched"), virheet.join(u'\n'));
+    return virheet.isEmpty();
+}
+
+void Paaikkuna::kumoa()
+{
+    if (kumoukset_.isEmpty()) {
+        statusBar()->showMessage(QStringLiteral("Nothing to undo."), 3000);
+        return;
+    }
+    const Kumous k = kumoukset_.takeLast();
+    auto palautaMerkki = [this](const QString &polku, const Merkinta &m) {
+        if (m.merkki == Merkki::Ei)
+            merkinnat_.remove(polku);
+        else
+            merkinnat_.insert(polku, m);
+        const int r = malli_->rivi(polku);
+        if (r >= 0)
+            malli_->merkitse(r, m);
+    };
+    if (!k.toteutus) {
+        for (const auto &v : k.vanhat)
+            palautaMerkki(v.first, v.second);
+        tallennaMerkit();
+        esikatselu_->nayta(valittu());
+        if (keski_->currentIndex() == 1)
+            paivitaKortti();
+        statusBar()->showMessage(QStringLiteral("Undone: marks of %1 file(s) restored.").arg(k.vanhat.size()), 5000);
+        return;
+    }
+    QStringList virheet;
+    int palautettu = 0;
+    for (int i = int(k.tehdyt.size()) - 1; i >= 0; --i) {
+        const merkit::Toimenpide &t = k.tehdyt.at(i);
+        QString virhe;
+        const bool ok = merkit::palauta(t, &virhe);
+        merkit::Toimenpide kirjaus{t.roskakoriin, t.minne, t.mista, ok, virhe};
+        merkit::kirjaa(toimintoloki(), kirjaus, QStringLiteral("undo"));
+        if (ok) {
+            ++palautettu;
+            for (const auto &v : k.vanhat)
+                if (v.first == t.mista)
+                    merkinnat_.insert(v.first, v.second);   // merkki takaisin, jotta voi päättää uudelleen
+        } else {
+            virheet.append(virhe);
+        }
+    }
+    tallennaMerkit();
+    kayLapi(kansio_);   // palautetut tiedostot takaisin listaan
+    statusBar()->showMessage(QStringLiteral("Undone: %1 file(s) back where they were.").arg(palautettu), 8000);
+    if (!virheet.isEmpty())
+        QMessageBox::warning(this, QStringLiteral("Not everything came back"), virheet.join(u'\n'));
+}
+
+void Paaikkuna::naytaLoki()
+{
+    QStringList rivit;
+    QFile f(toimintoloki());
+    if (f.open(QIODevice::ReadOnly | QIODevice::Text))
+        while (!f.atEnd()) {
+            const QJsonObject o = QJsonDocument::fromJson(f.readLine()).object();
+            const QString laji = o.value(QStringLiteral("action")).toString();
+            const QString aika = QDateTime::fromString(o.value(QStringLiteral("time")).toString(), Qt::ISODate).toString(QStringLiteral("d.M.yyyy HH:mm"));
+            const QString mista = QDir::toNativeSeparators(o.value(QStringLiteral("from")).toString());
+            const QString minne = QDir::toNativeSeparators(o.value(QStringLiteral("to")).toString());
+            QString t = laji == u"trash" ? QStringLiteral("Recycle Bin  %1").arg(mista)
+                        : laji == u"undo" ? QStringLiteral("Undo  %1  →  %2").arg(mista, minne)
+                                          : QStringLiteral("Move  %1  →  %2").arg(mista, minne);
+            if (!o.value(QStringLiteral("ok")).toBool())
+                t += QStringLiteral("   FAILED: ") + o.value(QStringLiteral("error")).toString();
+            rivit.prepend(aika + QStringLiteral("   ") + t);   // uusin ensin
+        }
+    QDialog d(this);
+    d.setWindowTitle(QStringLiteral("Log: what Ullakko has done"));
+    auto *l = new QListWidget(&d);
+    l->addItems(rivit.mid(0, 500));
+    if (rivit.isEmpty())
+        l->addItem(QStringLiteral("Nothing yet. Marks are applied with X."));
+    l->setCurrentRow(0);
+    auto *napit = new QDialogButtonBox(QDialogButtonBox::Close, &d);
+    connect(napit, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    auto *asettelu = new QVBoxLayout(&d);
+    asettelu->addWidget(l);
+    asettelu->addWidget(napit);
+    d.resize(760, 420);
+    l->setFocus();
+    d.exec();
+}
+
+void Paaikkuna::paivitaPikapaneeli()
+{
+    if (!pikapaneeli_ || pikapaneeli_->isHidden())
+        return;
+    const QString himmea = varit().himmea.name();
+    auto rivi = [&](const QString &n, const QString &m) {
+        return QStringLiteral("<tr><td style='padding-right:10px'><b>%1</b></td><td style='color:%2'>%3</td></tr>")
+            .arg(n.toHtmlEscaped(), himmea, m.toHtmlEscaped());
+    };
+    pikapaneeli_->setText(QStringLiteral("<span style='color:%1'><b>KEYS</b></span><table>").arg(himmea)
+                          + rivi(QStringLiteral("Enter / W"), QStringLiteral("right / wrong guess"))
+                          + rivi(QStringLiteral("?"), QStringLiteral("think about it"))
+                          + rivi(QStringLiteral("A"), QStringLiteral("to archive"))
+                          + rivi(QStringLiteral("M"), QStringLiteral("move to folder…"))
+                          + rivi(QStringLiteral("Del"), QStringLiteral("to trash"))
+                          + rivi(QStringLiteral("K / U"), QStringLiteral("keep / clear mark"))
+                          + rivi(QStringLiteral("X"), QStringLiteral("apply marks"))
+                          + rivi(QStringLiteral("Ctrl+Z"), QStringLiteral("undo"))
+                          + rivi(QStringLiteral("H"), QStringLiteral("hide handled"))
+                          + rivi(QStringLiteral("R"), QStringLiteral("one by one"))
+                          + rivi(QStringLiteral("F1"), QStringLiteral("all keys"))
+                          + QStringLiteral("</table>"));
 }
 
 void Paaikkuna::closeEvent(QCloseEvent *e)

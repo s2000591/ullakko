@@ -98,6 +98,75 @@ private slots:
         Q_UNUSED(eka)
     }
 
+    void paatoksetJaKumous()
+    {
+        // ? ja Del merkitsevät, valinta siirtyy seuraavaan; X siirtää; Ctrl+Z palauttaa.
+        QTemporaryDir lahde, kohde;
+        for (const char *n : {"eka.txt", "toka.txt", "kolmas.txt"}) {
+            QFile f(lahde.filePath(QString::fromLatin1(n)));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("x");
+        }
+        QFile::remove(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/marks.json"));
+        Paaikkuna w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.kayLapi(lahde.path());
+        odota(w);
+        QListView *l = lista(w);
+        l->setFocus();
+        l->setCurrentIndex(l->model()->index(0, 0));
+        auto toiminto = [&w](const QKeySequence &k) -> QAction * {
+            for (QAction *a : w.findChildren<QAction *>())
+                if (a->shortcuts().contains(k))
+                    return a;
+            return nullptr;
+        };
+        QVERIFY(toiminto(QKeySequence(QStringLiteral("?"))));
+        QVERIFY(!toiminto(QKeySequence(Qt::Key_F1))->shortcuts().contains(QKeySequence(QStringLiteral("?"))));
+        const QString eka = l->currentIndex().data().toString();
+        toiminto(QKeySequence(QStringLiteral("?")))->trigger();
+        QCOMPARE(l->currentIndex().row(), 1);
+        // Merkkiryhmä näkyy vasemmassa palkissa.
+        auto *ryhmat = w.findChild<QListWidget *>();
+        bool loytyi = false;
+        for (int i = 0; i < ryhmat->count(); ++i)
+            loytyi |= ryhmat->item(i)->text().contains(QStringLiteral("Think about it (1)"));
+        QVERIFY(loytyi);
+        // Merkki säilyy uudessa ikkunassa.
+        {
+            Paaikkuna w2;
+            w2.kayLapi(lahde.path());
+            odota(w2);
+            QVERIFY(w2.findChild<QLabel *>()->text().contains(QStringLiteral("Marked: 1 ?")));
+        }
+        // Siirto: kohde suoraan (M-ikkuna testataan erikseen), sitten X ilman kysymistä.
+        const QString toka = l->currentIndex().data().toString();
+        w.merkitse(Merkki::Siirra, kohde.path());
+        QCOMPARE(l->currentIndex().row(), 2);
+        // X kysyy: peruutus on oletus (Enter peruu).
+        QTimer::singleShot(0, &w, [&w] { QTest::keyClick(w.toteutusIkkuna(), Qt::Key_Return); });
+        QVERIFY(!w.toteutaMerkit());
+        QVERIFY(QFileInfo::exists(lahde.filePath(toka)));
+        QVERIFY(w.toteutaMerkit(false));
+        QVERIFY(!QFileInfo::exists(lahde.filePath(toka)));
+        QVERIFY(QFileInfo::exists(QDir(kohde.path()).filePath(toka)));
+        QCOMPARE(l->model()->rowCount(), 2);
+        // Ctrl+Z: tiedosto takaisin.
+        w.kumoa();
+        odota(w);
+        QVERIFY(QFileInfo::exists(lahde.filePath(toka)));
+        QVERIFY(!QFileInfo::exists(QDir(kohde.path()).filePath(toka)));
+        QCOMPARE(l->model()->rowCount(), 3);
+        // M-ikkuna: viimeksi käytetty kohde numerolla 1.
+        l->setCurrentIndex(l->model()->index(0, 0));
+        QSettings().setValue(QStringLiteral("moveTargets"), QStringList{kohde.path()});
+        QTimer::singleShot(0, &w, [&w] { QTest::keyClick(w.siirtoIkkuna()->findChild<QListWidget *>(), Qt::Key_1); });
+        w.valitseSiirtokohde();
+        QVERIFY(w.findChild<QLabel *>()->text().contains(QStringLiteral("to move")));
+        Q_UNUSED(eka)
+    }
+
     void verkkohakuModuuli()
     {
         // Pois päältä (oletus): G:tä eikä valikkoriviä ole lainkaan.

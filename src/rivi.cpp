@@ -3,6 +3,7 @@
 #include "teemat.h"
 
 #include <QApplication>
+#include <QDir>
 #include <QLocale>
 #include <QPainter>
 
@@ -83,6 +84,18 @@ QString kuvaaArvaus(const Havainto &h)
     return QStringLiteral("%1 · %2").arg(arvauksenNimi(h.arvaus), varmuudenNimi(h.varmuus));
 }
 
+QString kuvaaMerkki(const Havainto &h)
+{
+    const Merkinta &m = h.merkinta;
+    switch (m.merkki) {
+    case Merkki::Ei: return {};
+    case Merkki::Mieti: return QStringLiteral("? Think about it");
+    case Merkki::Siirra:
+        return QStringLiteral("To move → %1").arg(QDir::toNativeSeparators(m.kohde));
+    default: return merkinNimi(m.merkki);
+    }
+}
+
 namespace {
 constexpr int Reuna = 8;
 
@@ -150,7 +163,18 @@ void Rividelegaatti::paint(QPainter *p, const QStyleOptionViewItem &o, const QMo
             osat.append(t);
             break;
         }
-    const QRect toinen(x, y2, r.width() - (x - r.left()) - Reuna, fm.height());
+    QRect toinen(x, y2, r.width() - (x - r.left()) - Reuna, fm.height());
+    // Päätösmerkki ensin, korostusvärillä ja lihavana, jotta merkityt erottuvat listasta (v0.6.0).
+    const QString merkki = kuvaaMerkki(h);
+    if (!merkki.isEmpty()) {
+        p->setFont(lihava);
+        p->setPen(v.kohdistus);
+        const QString t = QFontMetrics(lihava).elidedText(merkki, Qt::ElideMiddle, toinen.width() / 2) + QStringLiteral("   ");
+        p->drawText(toinen, Qt::AlignLeft | Qt::AlignVCenter, t);
+        toinen.setLeft(toinen.left() + QFontMetrics(lihava).horizontalAdvance(t));
+        p->setFont(o.font);
+        p->setPen(v.himmea);
+    }
     p->drawText(toinen, Qt::AlignLeft | Qt::AlignVCenter, fm.elidedText(osat.join(QStringLiteral("  ·  ")), Qt::ElideRight, toinen.width()));
     p->restore();
 }

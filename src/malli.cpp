@@ -56,6 +56,36 @@ void Havaintomalli::vahvista(int rivi)
     emit dataChanged(index(rivi), index(rivi));
 }
 
+void Havaintomalli::merkitse(int rivi, const Merkinta &m)
+{
+    havainnot_[rivi].merkinta = m;
+    emit dataChanged(index(rivi), index(rivi));
+}
+
+int Havaintomalli::rivi(const QString &polku) const
+{
+    for (int i = 0; i < havainnot_.size(); ++i)
+        if (havainnot_.at(i).polku == polku)
+            return i;
+    return -1;
+}
+
+void Havaintomalli::poista(const QString &polku)
+{
+    const int r = rivi(polku);
+    if (r < 0)
+        return;
+    beginRemoveRows({}, r, r);
+    havainnot_.removeAt(r);
+    endRemoveRows();
+}
+
+void Suodatin::asetaPiilotaKasitellyt(bool p)
+{
+    piilota_ = p;
+    invalidateFilter();
+}
+
 void Suodatin::asetaRyhma(int ryhma)
 {
     ryhma_ = ryhma;
@@ -75,6 +105,12 @@ bool Suodatin::filterAcceptsRow(int rivi, const QModelIndex &vanhempi) const
     Q_UNUSED(vanhempi)
     if (ryhma_ >= 0 && int(h.nakyva()) != ryhma_)
         return false;
+    if (ryhma_ <= MerkkiRyhma) {
+        if (merkinRyhma(h.merkinta.merkki) != ryhma_)
+            return false;   // merkkiryhmä näyttää merkityt myös, kun käsitellyt on piilotettu
+    } else if (piilota_ && h.kasitelty()) {
+        return false;
+    }
     if (teksti_.isEmpty())
         return true;
     return h.nimi.contains(teksti_, Qt::CaseInsensitive) || arvauksenNimi(h.nakyva()).contains(teksti_, Qt::CaseInsensitive)

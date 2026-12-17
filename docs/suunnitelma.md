@@ -50,8 +50,11 @@ Sama kuin Lipastossa, ja Ullakossa vielä tärkeämpi, koska koko ohjelma käsit
   selkokielinen yhteenveto ja lista jokaisesta muutoksesta (siirrettävät, poistettavat, luotavat
   kansiot, nimiristiriidat ja niiden ratkaisu). **Peruutus on aina oletus**; hyväksyntä vaatii
   oman näppäimen.
-- Yksittäisen tiedoston päätös tehdään heti, mutta ilmoitus kertoo mitä tapahtui ja **Kumoa**
-  (Ctrl+Z) on aina tarjolla.
+- **Ensin merkit, sitten kerralla** (kehittäjä 17.12.2026, v0.6.0): päätösnäppäin vain merkitsee
+  tiedoston. Roskakoriin ja siirrot tehdään vasta X:llä, esikatselun kautta, peruutus oletuksena.
+  Ilmoitus kertoo mitä tapahtui ja **Kumoa** (Ctrl+Z) on aina tarjolla (myös merkinnöille).
+  Merkit: **?** mietitään myöhemmin (oma ryhmä, ei piiloteta), **A** odottaa arkistointia (pelkkä
+  merkki, ei vielä toimintoa), **M** siirto valittuun kansioon, **Del** roskakoriin, **K** säilytä.
 - **Poistot vain roskakoriin.** Jos roskakoria ei ole (verkkolevy), poisto estetään ja kerrotaan
   syy. Kansio poistetaan vasta, kun se on todistetusti tyhjä.
 - **Kaikki tiedostotoiminnot lokiin** (mitä, mistä, minne, milloin, millä perusteella), josta
@@ -91,6 +94,7 @@ poiketa ilman kehittäjän erillistä päätöstä:
 | Lipasto-silta | "Avaa Lipastossa" kuville |
 | Kaksoiskappaleet | Sama sisältö eri nimellä (tiiviste) |
 | Tekoälytunnistus | Valinnainen, ei alkuun; erillinen päätös (tietosuoja, kulut) |
+| **Shortcut panel** ✅ v0.6.0 | Tärkeimmät näppäimet tiedot ja esikatselu -paneelin alla (kehittäjä 17.12.2026: "ei tarvitse olla pysyvästi näkyvä, mutta tarvitsen sitä ainakin aluksi"). |
 | **Web search** ✅ v0.4.0 | G hakee valitun tiedoston verkosta selaimessa: exeistä ja MSI:stä versiotietojen tuote ja valmistaja, muuten tiedostonimi. Näkyy päällä ollessaan Guess-valikossa (ja F1, Ctrl+K). |
 
 **Moduulien kytkentä (v0.4.0):** View > Modules… (myös Ctrl+K). Lista, Space kytkee, Enter

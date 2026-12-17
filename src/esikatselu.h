@@ -15,5 +15,5 @@ public:
     void paivitaVarit();             // teema vaihtui
 
 private:
-    QLabel *nimi_, *arvaus_, *perustelut_, *tiedot_, *kuva_, *teksti_;
+    QLabel *nimi_, *merkki_, *arvaus_, *perustelut_, *tiedot_, *kuva_, *teksti_;
 };

@@ -59,6 +59,8 @@ Esikatselu::Esikatselu(QWidget *parent) : QScrollArea(parent)
     f.setPointSizeF(f.pointSizeF() * 1.15);
     nimi_->setFont(f);
     arvaus_ = teeLabel(sisus, false);
+    merkki_ = teeLabel(sisus, false);
+    merkki_->hide();
     perustelut_ = teeLabel(sisus);
     tiedot_ = teeLabel(sisus);
     kuva_ = new QLabel(sisus);
@@ -68,6 +70,7 @@ Esikatselu::Esikatselu(QWidget *parent) : QScrollArea(parent)
 
     l->addWidget(nimi_);
     l->addWidget(arvaus_);
+    l->addWidget(merkki_);
     l->addSpacing(6);
     l->addWidget(otsikko(sisus, QStringLiteral("WHY")));
     l->addWidget(perustelut_);
@@ -92,7 +95,20 @@ void Esikatselu::nayta(const Havainto *h)
         arvaus_->clear();
         perustelut_->clear();
         tiedot_->clear();
+        merkki_->hide();
         return;
+    }
+    // Päätösmerkki (v0.6.0).
+    const QString merkki = kuvaaMerkki(*h);
+    merkki_->setVisible(!merkki.isEmpty());
+    if (!merkki.isEmpty()) {
+        QFont mf = merkki_->font();
+        mf.setWeight(QFont::DemiBold);
+        merkki_->setFont(mf);
+        merkki_->setText(QStringLiteral("Marked: ") + merkki);
+        QPalette mp = merkki_->palette();
+        mp.setColor(QPalette::WindowText, varit().kohdistus);
+        merkki_->setPalette(mp);
     }
     nimi_->setText(h->nimi);
     QFont f = arvaus_->font();
