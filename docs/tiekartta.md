@@ -48,3 +48,10 @@ ryhmän hyväksyntä esikatselun kautta.
   (Enter, W, R, Space, Ctrl+F …), joka seuraa tilaa (lista / käsittelytila); piilotettavissa.
   Pakollisen modulaarisuussäännön kanssa ristiriidassa vain, jos se on oletuksena näkyvissä:
   päätettävä, onko se moduuli vai pysyvä apu (näppäimistösääntö puoltaa näkyvää).
+
+### Ideat 17.12.2026 (kirjattu, ei toteutuslupaa)
+
+- **Claude-selvitys** (moduuli Claude-selvitys): Ullakko vie epäselvät tiedostot (esim. sekavat
+  exet) listaksi, Claude Code selvittää ne ja kirjoittaa vastaukset, jotka Ullakko tuo
+  tunnistuksiksi selityksineen. Ullakko itse ei ota yhteyttä mihinkään. Tarkemmin:
+  [claude-selvitys.md](claude-selvitys.md).

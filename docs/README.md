@@ -7,6 +7,7 @@
 | [tiekartta.md](tiekartta.md) | **Mitä tehdään ja missä järjestyksessä**, muutosjono | Päätökset + ehdotukset |
 | [pikanappaimet.md](pikanappaimet.md) | Varatut ja suunnitellut pikanäppäimet | **Tarkistetaan ennen tekemistä** |
 | [rajatapaukset.md](rajatapaukset.md) | Rajatapaukset, riskit, Store-huomiot | Tehtävälista |
+| [claude-selvitys.md](claude-selvitys.md) | Idea: epäselvät tiedostot Claude Coden selvitettäviksi (moduuli Claude-selvitys) | Idea (17.12.2026) |
 | [historia.md](historia.md) | Tehdyt versiot | Arkisto |
 
 **Mihin uusi asia kirjataan** (sama kuin Lipastossa):
